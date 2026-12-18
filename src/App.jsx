@@ -4,7 +4,7 @@ import {
   GraduationCap, Headphones, LockKeyhole, LogOut, Menu, Mic2, Plus,
   Search, Sparkles, Star, Target, Trash2, X, Zap
 } from 'lucide-react';
-import { isConfigured, supabase } from './supabase';
+import { isConfigured, supabase } from './Supabase';
 
 const demoLessons = [
   { id:'d1', title:'Speak with confidence', level:'B1', category:'Speaking', duration:8, description:'Learn simple ways to sound more natural when sharing your opinion.', content:'Start with a clear opinion. Add one reason, then support it with a small example. Try useful openers like “From my perspective…”, “One reason is that…”, and “A good example would be…”. Keep your sentences clear rather than trying to use complicated words.', published:true },

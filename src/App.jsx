@@ -36,27 +36,40 @@ export default function App() {
   const [form, setForm] = useState({title:'', level:'B1', category:'Speaking', duration:8, description:'', content:'', published:true});
   const [mobileMenu, setMobileMenu] = useState(false);
 
-  useEffect(() => {
-    if (!isConfigured) return;
-    supabase.auth.getSession().then(({data}) => setSession(data.session));
-    const {data:{subscription}} = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
-    return () => subscription.unsubscribe();
-  }, []);
+useEffect(() => {
+  if (!session?.user) {
+    setProfile(null);
+    setProgress([]);
+    return;
+  }
 
-  useEffect(() => {
-    if (!session?.user) { setProfile(null); setProgress([]); return; }
-    let alive = true;
-    (async () => {
-      const [{data: prof}, {data: prog}] = await Promise.all([
-        supabase.from('profiles').select('*').eq('id', session.user.id).maybeSingle(),
-        supabase.from('user_progress').select('lesson_id, completed_at').eq('user_id', session.user.id)
-      ]);
-      if (!alive) return;
-      setProfile(prof);
-      setProgress(prog || []);
-    })();
-    return () => { alive = false; };
-  }, [session]);
+  let alive = true;
+
+  (async () => {
+    const [profileResult, progressResult] = await Promise.all([
+      supabase.from('profiles')
+        .select('*')
+        .eq('id', session.user.id)
+        .maybeSingle(),
+
+      supabase.from('user_progress')
+        .select('lesson_id, completed_at')
+        .eq('user_id', session.user.id)
+    ]);
+
+    console.log('Profile result:', profileResult);
+    console.log('Progress result:', progressResult);
+
+    if (!alive) return;
+
+    setProfile(profileResult.data);
+    setProgress(progressResult.data || []);
+  })();
+
+  return () => {
+    alive = false;
+  };
+}, [session]);
 
   const isAdmin = profile?.role === 'admin';
   const completed = progress.length;

@@ -5,3 +5,4 @@ const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 export const isConfigured = Boolean(url && key && !url.includes('YOUR_PROJECT') && !key.includes('YOUR_'));
 export const supabase = isConfigured ? createClient(url, key) : null;
+console.log('Supabase configured:', isConfigured);

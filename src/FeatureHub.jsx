@@ -25,8 +25,8 @@ const prompts = [
   'Should schools teach practical life skills? Why or why not?'
 ];
 
-export default function FeatureHub({session, profile, progress, isAdmin, supabase, onMessage}) {
-  const [tab,setTab] = useState('speaking');
+export default function FeatureHub({session, profile, progress, isAdmin, supabase, onMessage, initialTab='speaking', allowedTabs=null, compact=false}) {
+  const [tab,setTab] = useState(initialTab);
   const [card,setCard] = useState(0);
   const [flipped,setFlipped] = useState(false);
   const [answer,setAnswer] = useState('');
@@ -114,11 +114,11 @@ export default function FeatureHub({session, profile, progress, isAdmin, supabas
   const tabs=[
     ['speaking','Speaking',Mic],['vocabulary','Flashcards',BookOpen],['ielts','IELTS mock',GraduationCap],
     ['community','Community',Users],['teachers','Teachers',GraduationCap],['progress','My progress',Award]
-  ];
+  ].filter(([id])=>!allowedTabs || allowedTabs.includes(id));
 
   return <section className="feature-hub section-wrap" id="features">
-    <div className="feature-heading"><div className="eyebrow dark-eyebrow">YOUR LEARNING TOOLKIT</div><h2>More ways to <em>grow.</em></h2><p>Practise a little every day. Your progress stays yours.</p></div>
-    <div className="feature-tabs">{tabs.map(([id,label,Icon])=><button key={id} className={tab===id?'feature-tab active':'feature-tab'} onClick={()=>setTab(id)}><Icon size={16}/>{label}</button>)}</div>
+    {!compact && <div className="feature-heading"><div className="eyebrow dark-eyebrow">YOUR LEARNING TOOLKIT</div><h2>More ways to <em>grow.</em></h2><p>Practise a little every day. Your progress stays yours.</p></div>}
+    {!compact && <div className="feature-tabs">{tabs.map(([id,label,Icon])=><button key={id} className={tab===id?'feature-tab active':'feature-tab'} onClick={()=>setTab(id)}><Icon size={16}/>{label}</button>)}</div>}
 
     {tab==='speaking' && <div className="feature-panel"><div className="feature-panel-copy"><span className="feature-kicker"><Sparkles size={15}/> SPEAKING PRACTICE</span><h3>Find your words. Build your confidence.</h3><p>This practice partner gives you a fresh question, lets you record or type an answer, and helps you review it. Speech recognition depends on browser support.</p><div className="prompt-card"><small>YOUR QUESTION</small><strong>{prompts[prompt]}</strong><button onClick={()=>{setPrompt((prompt+1)%prompts.length);setTranscript('');setAnswer('')}}>New question <ChevronRight size={15}/></button></div></div><div className="practice-card"><label>Your answer</label><textarea value={answer||transcript} onChange={e=>{setAnswer(e.target.value);setTranscript('')}} placeholder="Speak or type your answer here..." rows="6"/><div className="practice-actions"><button className="btn btn-dark" onClick={startSpeech} disabled={recording}><Mic size={16}/>{recording?'Listening…':'Speak answer'}</button><button className="btn btn-lime" onClick={()=>setTranscript('')}>Clear</button></div><p className="practice-tip">Review checklist: Did you answer the question? Give a reason? Add an example? Use linking phrases?</p></div></div>}
 

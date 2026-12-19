@@ -5,6 +5,7 @@ import {
   Search, Sparkles, Star, Target, Trash2, X, Zap
 } from 'lucide-react';
 import { isConfigured, supabase } from './supabase';
+import FeatureHub from './FeatureHub';
 
 const demoLessons = [
   { id:'d1', title:'Speak with confidence', level:'B1', category:'Speaking', duration:8, description:'Learn simple ways to sound more natural when sharing your opinion.', content:'Start with a clear opinion. Add one reason, then support it with a small example. Try useful openers like “From my perspective…”, “One reason is that…”, and “A good example would be…”. Keep your sentences clear rather than trying to use complicated words.', published:true },
@@ -71,7 +72,7 @@ useEffect(() => {
   };
 }, [session]);
 
-  const isAdmin = profile?.role === 'admin';
+  const isAdmin = ['admin','teacher'].includes(String(profile?.role || '').toLowerCase());
   const completed = progress.length;
   const filtered = useMemo(() => lessons.filter(l =>
     (category === 'All' || l.category === category) &&
@@ -141,7 +142,7 @@ useEffect(() => {
         <a className="brand" href="#" onClick={() => setSelected(null)}><span className="brand-mark">s.</span><span>speak<span className="brand-light">up</span></span></a>
         <nav className={mobileMenu ? 'nav-links open' : 'nav-links'}>
           <a href="#learn" onClick={() => {setSelected(null);setMobileMenu(false)}}>Explore</a>
-          <a href="#how" onClick={() => setMobileMenu(false)}>How it works</a>
+          <a href="#features" onClick={() => setMobileMenu(false)}>Features</a>\n          <a href="#how" onClick={() => setMobileMenu(false)}>How it works</a>
           <a href="#about" onClick={() => setMobileMenu(false)}>About</a>
         </nav>
         <div className="top-actions">
@@ -200,7 +201,7 @@ useEffect(() => {
             </div>
           </section>
 
-          <section className="how-section" id="how"><div className="section-wrap how-inner"><div><div className="eyebrow">SIMPLE BY DESIGN</div><h2>A little practice.<br/><em>A lot more confidence.</em></h2><p>Learning doesn't have to feel overwhelming. Keep it focused, useful, and yours.</p></div><div className="steps">
+          <FeatureHub session={session} profile={profile} progress={progress} isAdmin={isAdmin} supabase={supabase} onMessage={setMessage} />\n\n          <section className="how-section" id="how"><div className="section-wrap how-inner"><div><div className="eyebrow">SIMPLE BY DESIGN</div><h2>A little practice.<br/><em>A lot more confidence.</em></h2><p>Learning doesn't have to feel overwhelming. Keep it focused, useful, and yours.</p></div><div className="steps">
             <div className="step"><span>01</span><div><h3>Pick a topic</h3><p>Choose something you want to improve, from speaking to vocabulary.</p></div><ChevronRight/></div>
             <div className="step"><span>02</span><div><h3>Learn in minutes</h3><p>Get clear explanations and phrases you can use straight away.</p></div><ChevronRight/></div>
             <div className="step"><span>03</span><div><h3>Track your growth</h3><p>Sign in to save completed lessons and see your progress.</p></div><ChevronRight/></div>

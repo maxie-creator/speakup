@@ -100,15 +100,17 @@ export default function FeatureHub({session, profile, progress, isAdmin, supabas
 
   async function requestTeacher(){
     if(!session){onMessage?.('Sign in first to request a teacher account.');return;}
-    const {error}=await supabase.from('profiles').update({role:'teacher'}).eq('id',session.user.id);
-    if(error) onMessage?.('Teacher role could not be updated. Ask an administrator to approve your account.');
-    else onMessage?.('Teacher role request submitted. An administrator may need to approve it.');
+    const {error}=await supabase.from('teacher_requests').insert({user_id:session.user.id,display_name:profile?.display_name||'Learner'});
+    if(error) onMessage?.('Request could not be submitted. It may already be pending, or the database migration is not installed.');
+    else onMessage?.('Teacher request submitted for administrator review.');
   }
 
   async function setTeacher(id,role){
     const {error}=await supabase.from('profiles').update({role}).eq('id',id);
     if(error){onMessage?.(error.message);return;}
     setTeachers(p=>p.filter(t=>t.id!==id));
+    setTeacherRequests(p=>p.filter(t=>t.user_id!==id));
+    await supabase.from('teacher_requests').update({status:role==='teacher'?'approved':'rejected'}).eq('user_id',id);
   }
 
   const tabs=[

@@ -165,7 +165,7 @@ function getSpeakingGuide(question, part) {
 
 function analyseSpeakingAnswer(value, part) {
   const text = (value || '').trim();
-  const words = text ? text.split(/\\s+/).filter(Boolean) : [];
+  const words = text ? text.split(/\s+/).filter(Boolean) : [];
   const lower = text.toLowerCase();
   const notes = [];
   if (!text) return { count: 0, notes: ['Write or dictate an answer first. Your review will appear here.'] };
@@ -176,12 +176,12 @@ function analyseSpeakingAnswer(value, part) {
   else notes.push('Good start: you have enough material to develop your response. Check that every sentence answers the question.');
   if (!/because|since|as a result|the reason/.test(lower)) notes.push('Add a reason. Example: “I enjoy it because it gives me a chance to learn something new.”');
   if (!/for example|for instance|such as/.test(lower)) notes.push('Include a concrete example. Example: “For instance, last week I…”');
-  if ((lower.match(/\\b(um|uh|like|you know)\\b/g) || []).length >= 3) notes.push('You may be relying on fillers. Pause briefly instead of repeating “um”, “like” or “you know”.');
-  if (/\\bi am agree\\b/.test(lower)) notes.push('Correction: say “I agree”, not “I am agree”.');
-  if (/\\bhe go\\b|\\bshe go\\b/.test(lower)) notes.push('Grammar check: in the present simple, use “he goes” or “she goes”.');
-  if (/\\byesterday i go\\b/.test(lower)) notes.push('Tense correction: for a finished past event, say “Yesterday, I went…”.');
-  if (/\\bmore better\\b/.test(lower)) notes.push('Correction: say “better”, not “more better”.');
-  if (/\\bpeople is\\b/.test(lower)) notes.push('Subject–verb agreement: say “people are”, not “people is”.');
+  if ((lower.match(/\b(um|uh|like|you know)\b/g) || []).length >= 3) notes.push('You may be relying on fillers. Pause briefly instead of repeating “um”, “like” or “you know”.');
+  if (/\bi am agree\b/.test(lower)) notes.push('Correction: say “I agree”, not “I am agree”.');
+  if (/\bhe go\b|\bshe go\b/.test(lower)) notes.push('Grammar check: in the present simple, use “he goes” or “she goes”.');
+  if (/\byesterday i go\b/.test(lower)) notes.push('Tense correction: for a finished past event, say “Yesterday, I went…”.');
+  if (/\bmore better\b/.test(lower)) notes.push('Correction: say “better”, not “more better”.');
+  if (/\bpeople is\b/.test(lower)) notes.push('Subject–verb agreement: say “people are”, not “people is”.');
   if (!/[.!?]$/.test(text)) notes.push('Try finishing with a complete concluding sentence rather than stopping abruptly.');
   notes.push('These are automatic practice checks, not an official IELTS band score or a complete grammar assessment.');
   return { count: words.length, notes };

@@ -155,14 +155,13 @@ export default function FeatureHub({session, profile, progress, isAdmin, supabas
   const [posts,setPosts] = useState([]);
   const [post,setPost] = useState('');
   const [loadingPosts,setLoadingPosts] = useState(false);
-  const [teachers,setTeachers] = useState([]);
-  const [teacherRequests,setTeacherRequests] = useState([]);
   const [streak,setStreak] = useState(0);
 
   useEffect(()=>{
     const today = new Date().toISOString().slice(0,10);
     const key = 'speakup-streak';
-    const old = JSON.parse(localStorage.getItem(key) || '{"day":"","count":0}');
+    let old = {day:'',count:0};
+    try { old = JSON.parse(localStorage.getItem(key) || '{"day":"","count":0}'); } catch {}
     if(old.day === today) setStreak(old.count);
     else {
       const yesterday = new Date(Date.now()-86400000).toISOString().slice(0,10);
@@ -184,11 +183,6 @@ export default function FeatureHub({session, profile, progress, isAdmin, supabas
     })();
     return ()=>{alive=false};
   },[session,supabase]);
-
-  useEffect(()=>{
-    if(!isAdmin || !supabase) return;
-    Promise.all([supabase.from('profiles').select('id,display_name,role'),supabase.from('teacher_requests').select('id,user_id,display_name,created_at').eq('status','pending')]).then(([p,r])=>{setTeachers((p.data||[]).filter(x=>x.role==='teacher'));setTeacherRequests(r.data||[])});
-  },[isAdmin,supabase]);
 
   const xp = progress.length * 25;
   const score = useMemo(()=>questions.reduce((n,q,i)=>n+(quiz[i]===q.correct?1:0),0),[quiz]);
@@ -217,24 +211,9 @@ export default function FeatureHub({session, profile, progress, isAdmin, supabas
     setPosts(p=>[data,...p]);setPost('');
   }
 
-  async function requestTeacher(){
-    if(!session){onMessage?.('Sign in first to request a teacher account.');return;}
-    const {error}=await supabase.from('teacher_requests').insert({user_id:session.user.id,display_name:profile?.display_name||'Learner'});
-    if(error) onMessage?.('Request could not be submitted. It may already be pending, or the database migration is not installed.');
-    else onMessage?.('Teacher request submitted for administrator review.');
-  }
-
-  async function setTeacher(id,role){
-    const {error}=await supabase.from('profiles').update({role}).eq('id',id);
-    if(error){onMessage?.(error.message);return;}
-    setTeachers(p=>p.filter(t=>t.id!==id));
-    setTeacherRequests(p=>p.filter(t=>t.user_id!==id));
-    await supabase.from('teacher_requests').update({status:role==='teacher'?'approved':'rejected'}).eq('user_id',id);
-  }
-
   const tabs=[
     ['speaking','Speaking',Mic],['vocabulary','Flashcards',BookOpen],['ielts','IELTS mock',GraduationCap],
-    ['community','Community',Users],['teachers','Teachers',GraduationCap],['progress','My progress',Award]
+    ['community','Community',Users],['progress','My progress',Award]
   ].filter(([id])=>!allowedTabs || allowedTabs.includes(id));
 
   return <section className="feature-hub section-wrap" id="features">
@@ -253,6 +232,24 @@ export default function FeatureHub({session, profile, progress, isAdmin, supabas
     </div>}
 
     {tab==='vocabulary' && <div className="feature-panel flashcard-panel"><div><span className="feature-kicker">VOCABULARY BUILDER</span><h3>One useful word at a time.</h3><p>Tap the card to reveal its meaning and example.</p></div><button className="flashcard" onClick={()=>setFlipped(v=>!v)}><span>{flipped?'MEANING & EXAMPLE':'WORD'}</span><strong>{flipped?<>{cards[card][1]}<small>{cards[card][2]}</small></>:cards[card][0]}</strong><small>Tap to {flipped?'see the word':'flip the card'}</small></button><div className="flashcard-controls"><button onClick={()=>{setCard((card+cards.length-1)%cards.length);setFlipped(false)}}><ChevronLeft/> Previous</button><span>{card+1} / {cards.length}</span><button onClick={()=>{setCard((card+1)%cards.length);setFlipped(false)}}>Next <ChevronRight/></button></div></div>}
+
+
+    {tab==='community' && <div className="feature-panel community-panel">
+      <div><span className="feature-kicker"><Users size={15}/> SPEAKUP COMMUNITY</span><h3>Learn together.</h3><p>Share a study tip, ask a learning question or encourage another learner. Keep posts respectful and avoid sharing private information.</p></div>
+      {!session ? <div className="community-empty"><strong>Join the conversation</strong><p>Sign in to read and publish community posts.</p></div> : <>
+        <form className="community-compose" onSubmit={publishPost}><label htmlFor="community-post">Your post</label><textarea id="community-post" value={post} onChange={e=>setPost(e.target.value)} maxLength={500} minLength={3} placeholder="What are you learning today?" rows="3"/><div className="community-compose-footer"><small>{post.length}/500 characters</small><button className="btn btn-dark" disabled={post.trim().length<3}>Publish post</button></div></form>
+        <div className="community-feed"><div className="card-heading"><h3>Recent posts</h3><span>{posts.length} shown</span></div>
+          {loadingPosts ? <p>Loading community posts…</p> : posts.length===0 ? <p>It's quiet here. Be the first to share something!</p> : posts.map(item=><article className="community-post" key={item.id}><div className="community-post-meta"><strong>{item.author_name||'Learner'}</strong><time>{item.created_at?new Date(item.created_at).toLocaleString():''}</time></div><p>{item.body}</p>{isAdmin&&<button className="community-delete" onClick={async()=>{const {error}=await supabase.from('community_posts').delete().eq('id',item.id);if(error)onMessage?.('Could not remove this post.');else setPosts(p=>p.filter(x=>x.id!==item.id));}}>Remove post</button>}</article>)}
+        </div>
+      </>}
+    </div>}
+
+    {tab==='progress' && <div className="feature-panel progress-panel">
+      <div><span className="feature-kicker"><Award size={15}/> YOUR LEARNING JOURNEY</span><h3>Every lesson counts.</h3><p>Your saved lesson completions and practice activity at a glance.</p></div>
+      <div className="progress-summary-grid"><div><small>LESSONS COMPLETED</small><strong>{progress.length}</strong></div><div><small>EXPERIENCE POINTS</small><strong>{xp} XP</strong></div><div><small>CURRENT VISIT STREAK</small><strong><Flame size={18}/> {streak} day{streak===1?'':'s'}</strong></div></div>
+      <div className="progress-milestones"><h4>Milestones</h4>{[{n:1,label:'First steps',desc:'Complete your first lesson.'},{n:5,label:'Building momentum',desc:'Complete five lessons.'},{n:10,label:'Consistent learner',desc:'Complete ten lessons.'},{n:20,label:'Learning champion',desc:'Complete twenty lessons.'}].map(m=><div className={progress.length>=m.n?'milestone reached':'milestone'} key={m.n}><CheckCircle2 size={19}/><span><b>{m.label}</b><small>{m.desc}</small></span><strong>{Math.min(progress.length,m.n)}/{m.n}</strong></div>)}</div>
+      {!session&&<p className="practice-tip">Sign in to save lesson progress across visits.</p>}
+    </div>}
 
     {tab==='ielts' && <div className="feature-panel quiz-panel">
       <div><span className="feature-kicker">IELTS PREPARATION</span><h3>Practise with IELTS-style tasks.</h3><p>Original practice material modelled on IELTS task formats and difficulty. These are not copied official test questions and do not produce an official band score.</p></div>

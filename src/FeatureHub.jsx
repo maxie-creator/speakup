@@ -242,7 +242,7 @@ export default function FeatureHub({session, profile, progress, isAdmin, supabas
     {!compact && <div className="feature-tabs">{tabs.map(([id,label,Icon])=><button key={id} className={tab===id?'feature-tab active':'feature-tab'} onClick={()=>setTab(id)}><Icon size={16}/>{label}</button>)}</div>}
 
     {tab==='speaking' && <div className="speaking-studio">
-      <div className="feature-panel-copy"><span className="feature-kicker"><Mic size={15}/> SPEAKING STUDIO</span><h3>Build confidence, one answer at a time.</h3><p>Practise all three parts of the IELTS Speaking test with original questions, preparation guidance and a self-review checklist. No AI service or API key required.</p></div>
+      <div className="feature-panel-copy"><span className="feature-kicker"><Mic size={15}/> SPEAKING STUDIO</span><h3>Build confidence, one answer at a time.</h3><p>Practise IELTS Speaking Parts 1, 2 and 3 with questions and useful guidance.</p></div>
       <div className="speaking-studio-controls">
         <div className="ielts-mode-tabs">{['1','2','3'].map(part=><button key={part} className={speakingPart===part?'active':''} onClick={()=>{setSpeakingPart(part);setPrompt(0);setAnswer('');setTranscript('')}}>Part {part}</button>)}</div>
         <div className="prompt-card"><small>{speakingPart==='1'?'SHORT QUESTIONS · 4–5 MINUTES':speakingPart==='2'?'LONG TURN · 1–2 MINUTES':'DISCUSSION · 4–5 MINUTES'}</small><strong>{speakingPrompts[speakingPart][prompt%speakingPrompts[speakingPart].length]}</strong><button onClick={()=>{setPrompt((prompt+1)%speakingPrompts[speakingPart].length);setAnswer('');setTranscript('')}}>Next question <ChevronRight size={15}/></button></div>

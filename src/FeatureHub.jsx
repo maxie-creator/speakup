@@ -38,7 +38,7 @@ export default function FeatureHub({session, profile, progress, isAdmin, supabas
   const [posts,setPosts] = useState([]);
   const [post,setPost] = useState('');
   const [loadingPosts,setLoadingPosts] = useState(false);
-  const [teachers,setTeachers] = useState([]);
+  const [teachers,setTeachers] = useState([]);\n  const [teacherRequests,setTeacherRequests] = useState([]);
   const [streak,setStreak] = useState(0);
 
   useEffect(()=>{
@@ -69,7 +69,7 @@ export default function FeatureHub({session, profile, progress, isAdmin, supabas
 
   useEffect(()=>{
     if(!isAdmin || !supabase) return;
-    supabase.from('profiles').select('id,display_name,role').then(({data})=>setTeachers((data||[]).filter(p=>p.role==='teacher')));
+    Promise.all([supabase.from('profiles').select('id,display_name,role'),supabase.from('teacher_requests').select('id,user_id,display_name,created_at').eq('status','pending')]).then(([p,r])=>{setTeachers((p.data||[]).filter(x=>x.role==='teacher'));setTeacherRequests(r.data||[])});
   },[isAdmin,supabase]);
 
   const xp = progress.length * 25;
@@ -127,7 +127,7 @@ export default function FeatureHub({session, profile, progress, isAdmin, supabas
 
     {tab==='community' && <div className="feature-panel community-panel"><div><span className="feature-kicker">LEARN TOGETHER</span><h3>A kind, helpful learning community.</h3><p>Share learning tips and questions. Keep posts respectful and never share private contact details.</p></div>{session?<form onSubmit={publishPost} className="community-form"><textarea value={post} onChange={e=>setPost(e.target.value)} maxLength="500" placeholder="Share a learning tip or ask a question..." rows="3"/><button className="btn btn-dark">Publish post</button></form>:<p>Sign in to participate in the community.</p>}<div className="community-feed">{loadingPosts?'Loading posts…':posts.length?posts.map(p=><article key={p.id}><div><strong>{p.author_name}</strong><small>{new Date(p.created_at).toLocaleDateString()}</small></div><p>{p.body}</p></article>):<p>No posts yet. Start a supportive conversation.</p>}</div></div>}
 
-    {tab==='teachers' && <div className="feature-panel teacher-panel"><div><span className="feature-kicker">TEACHER SPACE</span><h3>Teach. Guide. Inspire.</h3><p>Teacher accounts can help manage learning content. Student accounts cannot grant themselves administrator privileges.</p></div>{isAdmin?<div className="teacher-list"><h4>Current teachers</h4>{teachers.length?teachers.map(t=><div key={t.id}><span>{t.display_name||'Teacher'}</span><button onClick={()=>setTeacher(t.id,'user')}>Remove teacher</button></div>):<p>No teacher accounts yet.</p>}</div>:<p>Interested in teaching on SpeakUp? Submit a request for administrator review.</p>}{!isAdmin&&<button className="btn btn-dark" onClick={requestTeacher}>Request teacher account</button>}</div>}
+    {tab==='teachers' && <div className="feature-panel teacher-panel"><div><span className="feature-kicker">TEACHER SPACE</span><h3>Teach. Guide. Inspire.</h3><p>Teacher accounts can help manage learning content. Student accounts cannot grant themselves administrator privileges.</p></div>{isAdmin?<div className="teacher-list"><h4>Current teachers</h4>{teachers.length?teachers.map(t=><div key={t.id}><span>{t.display_name||'Teacher'}</span><button onClick={()=>setTeacher(t.id,'user')}>Remove teacher</button></div>):<p>No teacher accounts yet.</p>}<h4>Pending requests</h4>{teacherRequests.length?teacherRequests.map(t=><div key={t.id}><span>{t.display_name||'Learner'}</span><button onClick={()=>setTeacher(t.user_id,'teacher')}>Approve</button></div>):<p>No pending requests.</p>}</div>:<p>Interested in teaching on SpeakUp? Submit a request for administrator review.</p>}{!isAdmin&&<button className="btn btn-dark" onClick={requestTeacher}>Request teacher account</button>}</div>}
 
     {tab==='progress' && <div className="feature-panel progress-panel"><div><span className="feature-kicker">YOUR ACHIEVEMENTS</span><h3>Every lesson counts.</h3><p>Your XP is earned by completing lessons. Keep a steady learning routine and celebrate small wins.</p></div><div className="achievement-grid"><div><Sparkles/><strong>{xp} XP</strong><small>Total experience</small></div><div><Flame/><strong>{streak} day{streak===1?'':'s'}</strong><small>Daily visit streak*</small></div><div><CheckCircle2/><strong>{progress.length}</strong><small>Lessons completed</small></div></div><p className="streak-note">*Your visit streak is stored in this browser. XP and completed lessons are linked to your account progress.</p><button className="btn btn-dark" onClick={()=>window.print()}><Award size={16}/> Print learning certificate</button><p className="streak-note">Certificate is a personal progress summary, not an accredited qualification.</p></div>}
   </section>;

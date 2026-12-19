@@ -241,7 +241,7 @@ export default function FeatureHub({session, profile, progress, isAdmin, supabas
   const score = useMemo(()=>questions.reduce((n,q,i)=>n+(quiz[i]===q.correct?1:0),0),[quiz]);
   const readingQuestions = readingLibrary[readingSet].qs.map(([q,a,correct,why])=>({q,a,correct,why}));
   const readingScore = readingQuestions.reduce((n,q,i)=>n+(readingAnswers[i]===q.correct?1:0),0);
-  const readingTfng = readingQuestions.slice(0,3).map((q,i)=>({statement:i===0?`The passage supports this answer: ${q.a[q.correct]}.`:i===1?`The passage supports this alternative: ${q.a[(q.correct+1)%q.a.length]}.`:'The passage gives the exact year when the situation described began.',correct:i===0?'True':i===1?'False':'Not Given',why:i===0?q.why:i===1?'This option is a distractor; the passage supports a different answer.':'The passage does not provide an exact starting year.'}));
+  const readingTfng = readingQuestions.slice(0,3).map((q,i)=>({statement:i===0?q.why:i===1?'The passage does not provide enough information to answer this question.':'The passage gives the exact year when the situation described began.',correct:i===0?'True':i===1?'False':'Not Given',why:i===0?'This statement follows the explanation given in the passage.':i===1?'The passage does answer this question, so saying that the information is missing is false.':'No exact starting year is stated in the passage.'}));
   const tfngScore = readingTfng.reduce((n,q,i)=>n+(tfngAnswers[i]===q.correct?1:0),0);
   const currentSpeakingQuestion = speakingPrompts[speakingPart][prompt%speakingPrompts[speakingPart].length];
   const speakingGuide = getSpeakingGuide(currentSpeakingQuestion, speakingPart);

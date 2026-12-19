@@ -181,7 +181,7 @@ export default function FeatureHub({session, profile, progress, isAdmin, supabas
       setLoadingPosts(true);
       const {data,error}=await supabase.from('community_posts').select('id,body,created_at,author_name').order('created_at',{ascending:false}).limit(30);
       if(alive && !error) setPosts(data||[]);
-      if(alive && error) onMessage?.('Community setup is pending. Run the SpeakUp feature migration in Supabase.');
+      if(alive && error) onMessage?.(`Community error: ${error.message}`);
       if(alive) setLoadingPosts(false);
     })();
     return ()=>{alive=false};
@@ -210,7 +210,7 @@ export default function FeatureHub({session, profile, progress, isAdmin, supabas
     const body=post.trim();
     if(body.length<3 || body.length>500){onMessage?.('Posts must be between 3 and 500 characters.');return;}
     const {data,error}=await supabase.from('community_posts').insert({body,author_name:profile?.display_name||'Learner',user_id:session.user.id}).select('id,body,created_at,author_name').single();
-    if(error){onMessage?.('Community is not ready yet. Run the feature migration in Supabase.');return;}
+    if(error){onMessage?.(`Community error: ${error.message}`);return;}
     setPosts(p=>[data,...p]);setPost('');
   }
 

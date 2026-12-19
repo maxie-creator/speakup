@@ -72,7 +72,7 @@ useEffect(() => {
   };
 }, [session]);
 
-  const isAdmin = ['admin','teacher'].includes(String(profile?.role || '').toLowerCase());
+  const isAdmin = String(profile?.role || '').toLowerCase() === 'admin';
   const completed = progress.length;
   const filtered = useMemo(() => lessons.filter(l =>
     (category === 'All' || l.category === category) &&

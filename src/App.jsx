@@ -57,7 +57,7 @@ const navGroups=[
 {label:'COMMUNITY',items:[['community','Community',Users]]},
 {label:'YOUR SPACE',items:[['progress','My progress',Target],['certificates','Certificates',Award],['toolkit','Learning tools',Sparkles],['profile','My profile',UserRound]]}
 ];
-const pageNames={dashboard:'Overview',learn:'Courses & lessons',speaking:'Speaking Studio',reading:'Reading practice',writing:'Writing practice',vocabulary:'Vocabulary builder' ,reading-advice:'Reading Advice',listening:'Listening Lab',community:'Community',progress:'My progress',certificates:'Certificates',toolkit:'Learning tools',admin:'Admin workspace',profile:'My profile'};
+const pageNames={dashboard:'Overview',learn:'Courses & lessons',speaking:'Speaking Studio',reading:'Reading practice',writing:'Writing practice',vocabulary:'Vocabulary builder', 'reading-advice':'Reading Advice',listening:'Listening Lab',community:'Community',progress:'My progress',certificates:'Certificates',toolkit:'Learning tools',admin:'Admin workspace',profile:'My profile'};
 const initials=(s='L')=>s.trim().slice(0,1).toUpperCase();
 
 export default function App(){

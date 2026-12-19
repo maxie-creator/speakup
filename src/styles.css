@@ -167,3 +167,17 @@ body{background:var(--paper);color:var(--ink)}
 .reading-library-bar small{font-size:10px;color:#788477}
 .reading-library-bar select{max-width:100%;min-width:230px;padding:10px 12px;border:1px solid #dce4d8;border-radius:8px;background:#fff;color:#26362a;font-size:11px}
 .reading-actions{display:flex;gap:9px;flex-wrap:wrap}
+
+
+/* Speaking Studio */
+.speaking-studio{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;padding:28px;border:1px solid var(--line,#dfe7df);border-radius:24px;background:var(--surface,#fff)}
+.speaking-studio-controls{display:grid;gap:16px;min-width:0}
+.speaking-studio .prompt-card,.speaking-review{padding:20px;border:1px solid var(--line,#dfe7df);border-radius:18px;background:var(--surface-soft,#f5f8f4)}
+.speaking-studio .prompt-card strong{display:block;margin:12px 0;font-size:1.2rem;line-height:1.5}
+.speaking-review{font-size:.94rem;line-height:1.55}
+.speaking-review>strong{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.speaking-review p{margin:7px 0}
+.speaking-review details{margin-top:14px;padding-top:12px;border-top:1px solid var(--line,#dfe7df)}
+.speaking-review summary{cursor:pointer;font-weight:700}
+.speaking-review details small{opacity:.7}
+@media(max-width:760px){.speaking-studio{grid-template-columns:1fr;padding:18px;gap:18px}}

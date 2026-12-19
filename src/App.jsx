@@ -1,5 +1,5 @@
 import React, {useEffect, useMemo, useState} from 'react';
-import {ArrowUpRight, BookOpen, Check, ChevronRight, Clock3, Flame, GraduationCap, Headphones, Home, LayoutDashboard, LogOut, Menu, Mic2, Plus, Search, Settings, Sparkles, Users, X, Award, Target, LockKeyhole, Trash2, UserRound, Save} from 'lucide-react';
+import {ArrowUpRight, BookOpen, Check, ChevronRight, Clock3, Flame, FileText, GraduationCap, Headphones, Home, LayoutDashboard, LogOut, Menu, Mic2, Plus, Search, Settings, Sparkles, Users, X, Award, Target, LockKeyhole, Trash2, UserRound, Save} from 'lucide-react';
 import {isConfigured,supabase} from './supabase';
 import FeatureHub from './FeatureHub';
 import LearningExtras from './LearningExtras';

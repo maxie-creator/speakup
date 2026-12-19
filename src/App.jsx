@@ -2,6 +2,7 @@ import React, {useEffect, useMemo, useState} from 'react';
 import {ArrowUpRight, BookOpen, Check, ChevronRight, Clock3, Flame, GraduationCap, Headphones, Home, LayoutDashboard, LogOut, Menu, Mic2, Plus, Search, Settings, Sparkles, Users, X, Award, Target, LockKeyhole, Trash2} from 'lucide-react';
 import {isConfigured,supabase} from './supabase';
 import FeatureHub from './FeatureHub';
+import LearningExtras from './LearningExtras';
 
 const demoLessons=[
 {id:'d1',title:'Speak with confidence',level:'B1',category:'Speaking',duration:8,description:'Learn simple ways to sound more natural when sharing your opinion.',content:'Start with a clear opinion. Add one reason, then support it with a small example. Try useful openers like “From my perspective…”, “One reason is that…”, and “A good example would be…”.',published:true},
@@ -12,9 +13,9 @@ const demoLessons=[
 const navGroups=[
 {label:'WORKSPACE',items:[['dashboard','Overview',LayoutDashboard],['learn','Courses & lessons',BookOpen],['speaking','AI speaking',Mic2],['vocabulary','Vocabulary',Sparkles],['ielts','IELTS practice',GraduationCap]]},
 {label:'COMMUNITY',items:[['community','Community',Users],['teachers','Teachers',Headphones]]},
-{label:'YOUR SPACE',items:[['progress','My progress',Target],['certificates','Certificates',Award]]}
+{label:'YOUR SPACE',items:[['progress','My progress',Target],['certificates','Certificates',Award],['toolkit','Learning tools',Sparkles]]}
 ];
-const pageNames={dashboard:'Overview',learn:'Courses & lessons',speaking:'Speaking Studio',vocabulary:'Vocabulary builder',ielts:'IELTS practice',community:'Community',teachers:'Teacher space',progress:'My progress',certificates:'Certificates',admin:'Admin workspace'};
+const pageNames={dashboard:'Overview',learn:'Courses & lessons',speaking:'Speaking Studio',vocabulary:'Vocabulary builder',ielts:'IELTS practice',community:'Community',teachers:'Teacher space',progress:'My progress',certificates:'Certificates',toolkit:'Learning tools',admin:'Admin workspace'};
 const initials=(s='L')=>s.trim().slice(0,1).toUpperCase();
 
 export default function App(){
@@ -78,6 +79,7 @@ export default function App(){
     :page==='learn'?<section className="learn-page"><div className="page-intro"><div><span className="eyebrow dark-eyebrow">BUILD YOUR SKILLS</span><h1>Courses & lessons</h1><p>Short, practical lessons to help you use English with confidence.</p></div>{isAdmin&&<button className="btn btn-primary" onClick={startNewLesson}><Plus size={16}/> Add lesson</button>}</div><div className="lesson-toolbar"><div className="filters">{['All','Speaking','Vocabulary','Grammar'].map(c=><button key={c} className={category===c?'filter active':'filter'} onClick={()=>setCategory(c)}>{c}</button>)}</div><label className="search-box"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search lessons"/></label></div><div className="lesson-grid">{filtered.map((l,i)=><article className="lesson-card" key={l.id}><div className="lesson-card-top"><span className="category-tag">{l.category}</span><span className="lesson-index">0{i+1}</span></div><div className="lesson-illustration"><div className="illustration-circle"><BookOpen/></div><span className="illustration-star">✳</span></div><div className="lesson-meta"><span>{l.level} LEVEL</span><span><Clock3 size={13}/> {l.duration} MIN</span></div><h3>{l.title}</h3><p>{l.description}</p><div className="lesson-card-bottom"><span className={done(l.id)?'done-label':'start-label'}>{done(l.id)?'✓ Completed':'Ready when you are'}</span><button className="round-arrow" onClick={()=>setSelected(l)}><ArrowUpRight size={18}/></button></div>{isAdmin&&<div className="admin-card-actions"><button onClick={()=>startEdit(l)}>Edit</button><button onClick={()=>deleteLesson(l.id)}><Trash2 size={13}/> Delete</button></div>}</article>)}</div></section>
     :page==='speaking'?<section className="tool-page"><div className="page-intro"><div><span className="eyebrow dark-eyebrow">PRACTISE OUT LOUD</span><h1>AI speaking partner</h1><p>Build fluency with guided speaking prompts.</p></div></div>{feature('speaking')}</section>
     :page==='vocabulary'?<section className="tool-page"><div className="page-intro"><div><span className="eyebrow dark-eyebrow">GROW YOUR WORD BANK</span><h1>Vocabulary builder</h1><p>Learn useful words with meanings and examples.</p></div></div>{feature('vocabulary')}</section>
+    :page==='toolkit'?<section className="tool-page"><div className="page-intro"><div><span className="eyebrow dark-eyebrow">BUILD BETTER STUDY HABITS</span><h1>Learning tools</h1><p>Grammar, listening, daily practice, revision and planning in one place.</p></div></div><LearningExtras/></section>
     :page==='ielts'?<section className="tool-page"><div className="page-intro"><div><span className="eyebrow dark-eyebrow">EXAM PRACTICE</span><h1>IELTS practice</h1><p>Original practice questions to strengthen your English skills.</p></div></div>{feature('ielts')}</section>
     :page==='community'?<section className="tool-page"><div className="page-intro"><div><span className="eyebrow dark-eyebrow">LEARN TOGETHER</span><h1>Community</h1><p>Share study ideas and encourage other learners.</p></div></div>{feature('community')}</section>
     :page==='teachers'?<section className="tool-page"><div className="page-intro"><div><span className="eyebrow dark-eyebrow">TEACHER SPACE</span><h1>Teachers</h1><p>Explore teacher access and learning support.</p></div></div>{feature('teachers')}</section>

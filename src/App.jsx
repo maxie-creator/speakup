@@ -98,7 +98,7 @@ export default function App(){
  async function saveLesson(e){e.preventDefault();if(!isAdmin)return;const payload={...form,duration:Number(form.duration)};const r=editing?await supabase.from('lessons').update(payload).eq('id',editing):await supabase.from('lessons').insert(payload);if(r.error){setMessage(r.error.message);return}await loadLessons();setAdminOpen(false)}
  async function deleteLesson(id){if(!isAdmin||!confirm('Delete this lesson?'))return;const {error}=await supabase.from('lessons').delete().eq('id',id);if(error)setMessage(error.message);else loadLessons()}
  const done=id=>progress.some(p=>p.lesson_id===id);
- const feature=(tab,allowed)=> <FeatureHub key={tab} session={session} profile={profile} progress={progress} isAdmin={isAdmin} supabase={supabase} onMessage={setMessage} initialTab={tab} allowedTabs={[allowed||tab]} compact/>;
+ const feature=(tab,allowed,mode)=> <FeatureHub key={tab} session={session} profile={profile} progress={progress} isAdmin={isAdmin} supabase={supabase} onMessage={setMessage} initialTab={tab} allowedTabs={[allowed||tab]} initialIeltsMode={mode||'questions'} compact/>;
  const title=selected?selected.title:pageNames[page]||'Overview';
 
  return <div className="platform-shell">

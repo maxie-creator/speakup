@@ -1,0 +1,134 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { BookOpen, Mic, Users, GraduationCap, Award, Flame, Sparkles, ChevronLeft, ChevronRight, CheckCircle2, Volume2 } from 'lucide-react';
+
+const cards = [
+  ['articulate','able to express ideas clearly','She gave an articulate answer during the discussion.'],
+  ['compelling','very interesting or convincing','The speaker made a compelling argument.'],
+  ['reluctant','not willing or eager to do something','He was reluctant to speak in front of the class.'],
+  ['versatile','able to adapt to many different uses','English is a versatile tool for international communication.'],
+  ['substantial','large in amount or importance','There has been substantial progress this year.'],
+  ['perspective','a particular way of viewing something','Try to understand the issue from another perspective.']
+];
+
+const questions = [
+  {q:'Which phrase best introduces a contrasting point?',a:['In addition','On the other hand','For instance','As a result'],correct:1,why:'“On the other hand” introduces a contrasting idea.'},
+  {q:'Choose the grammatically correct sentence.',a:['She suggested to go earlier.','She suggested going earlier.','She suggested go earlier.','She suggesting going earlier.'],correct:1,why:'Suggest is commonly followed by a gerund (-ing form).'},
+  {q:'What is the closest meaning of “significant”?',a:['Unimportant','Temporary','Important','Unusual'],correct:2,why:'Significant means important or meaningful.'},
+  {q:'Complete the sentence: If I had known, I ___ you.',a:['will tell','would have told','told','would tell'],correct:1,why:'This is a third conditional: If + past perfect, would have + past participle.'},
+  {q:'Which is the most suitable academic phrase?',a:['Kids these days','A lot of stuff','A considerable number of','Things are pretty bad'],correct:2,why:'“A considerable number of” is more formal and precise.'}
+];
+
+const prompts = [
+  'Describe a skill you would like to learn. Why is it useful?',
+  'Do you think technology makes people more creative?',
+  'Describe a place where you feel comfortable.',
+  'Should schools teach practical life skills? Why or why not?'
+];
+
+export default function FeatureHub({session, profile, progress, isAdmin, supabase, onMessage}) {
+  const [tab,setTab] = useState('speaking');
+  const [card,setCard] = useState(0);
+  const [flipped,setFlipped] = useState(false);
+  const [answer,setAnswer] = useState('');
+  const [recording,setRecording] = useState(false);
+  const [transcript,setTranscript] = useState('');
+  const [prompt,setPrompt] = useState(0);
+  const [quiz,setQuiz] = useState({});
+  const [submitted,setSubmitted] = useState(false);
+  const [posts,setPosts] = useState([]);
+  const [post,setPost] = useState('');
+  const [loadingPosts,setLoadingPosts] = useState(false);
+  const [teachers,setTeachers] = useState([]);
+  const [streak,setStreak] = useState(0);
+
+  useEffect(()=>{
+    const today = new Date().toISOString().slice(0,10);
+    const key = 'speakup-streak';
+    const old = JSON.parse(localStorage.getItem(key) || '{"day":"","count":0}');
+    if(old.day === today) setStreak(old.count);
+    else {
+      const yesterday = new Date(Date.now()-86400000).toISOString().slice(0,10);
+      const count = old.day === yesterday ? old.count + 1 : 1;
+      localStorage.setItem(key,JSON.stringify({day:today,count}));
+      setStreak(count);
+    }
+  },[]);
+
+  useEffect(()=>{
+    if(!session || !supabase) return;
+    let alive=true;
+    (async()=>{
+      setLoadingPosts(true);
+      const {data,error}=await supabase.from('community_posts').select('id,body,created_at,author_name').order('created_at',{ascending:false}).limit(30);
+      if(alive && !error) setPosts(data||[]);
+      if(alive && error) onMessage?.('Community setup is pending. Run the SpeakUp feature migration in Supabase.');
+      if(alive) setLoadingPosts(false);
+    })();
+    return ()=>{alive=false};
+  },[session,supabase]);
+
+  useEffect(()=>{
+    if(!isAdmin || !supabase) return;
+    supabase.from('profiles').select('id,display_name,role').then(({data})=>setTeachers((data||[]).filter(p=>p.role==='teacher')));
+  },[isAdmin,supabase]);
+
+  const xp = progress.length * 25;
+  const score = useMemo(()=>questions.reduce((n,q,i)=>n+(quiz[i]===q.correct?1:0),0),[quiz]);
+
+  function startSpeech(){
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if(!SpeechRecognition){ onMessage?.('Speech recognition is not supported in this browser. You can type your answer instead.'); return; }
+    const recognition = new SpeechRecognition();
+    recognition.lang='en-US'; recognition.interimResults=true; recognition.continuous=false;
+    recognition.onstart=()=>setRecording(true);
+    recognition.onresult=e=>setTranscript(Array.from(e.results).map(r=>r[0].transcript).join(' '));
+    recognition.onerror=()=>{setRecording(false);onMessage?.('Microphone access was unavailable. Check browser permissions or type your answer.');};
+    recognition.onend=()=>setRecording(false);
+    recognition.start();
+  }
+
+  async function publishPost(e){
+    e.preventDefault();
+    if(!session){onMessage?.('Sign in to join the community.');return;}
+    const body=post.trim();
+    if(body.length<3 || body.length>500){onMessage?.('Posts must be between 3 and 500 characters.');return;}
+    const {data,error}=await supabase.from('community_posts').insert({body,author_name:profile?.display_name||'Learner',user_id:session.user.id}).select('id,body,created_at,author_name').single();
+    if(error){onMessage?.('Community is not ready yet. Run the feature migration in Supabase.');return;}
+    setPosts(p=>[data,...p]);setPost('');
+  }
+
+  async function requestTeacher(){
+    if(!session){onMessage?.('Sign in first to request a teacher account.');return;}
+    const {error}=await supabase.from('profiles').update({role:'teacher'}).eq('id',session.user.id);
+    if(error) onMessage?.('Teacher role could not be updated. Ask an administrator to approve your account.');
+    else onMessage?.('Teacher role request submitted. An administrator may need to approve it.');
+  }
+
+  async function setTeacher(id,role){
+    const {error}=await supabase.from('profiles').update({role}).eq('id',id);
+    if(error){onMessage?.(error.message);return;}
+    setTeachers(p=>p.filter(t=>t.id!==id));
+  }
+
+  const tabs=[
+    ['speaking','Speaking',Mic],['vocabulary','Flashcards',BookOpen],['ielts','IELTS mock',GraduationCap],
+    ['community','Community',Users],['teachers','Teachers',GraduationCap],['progress','My progress',Award]
+  ];
+
+  return <section className="feature-hub section-wrap" id="features">
+    <div className="feature-heading"><div className="eyebrow dark-eyebrow">YOUR LEARNING TOOLKIT</div><h2>More ways to <em>grow.</em></h2><p>Practise a little every day. Your progress stays yours.</p></div>
+    <div className="feature-tabs">{tabs.map(([id,label,Icon])=><button key={id} className={tab===id?'feature-tab active':'feature-tab'} onClick={()=>setTab(id)}><Icon size={16}/>{label}</button>)}</div>
+
+    {tab==='speaking' && <div className="feature-panel"><div className="feature-panel-copy"><span className="feature-kicker"><Sparkles size={15}/> SPEAKING PRACTICE</span><h3>Find your words. Build your confidence.</h3><p>This practice partner gives you a fresh question, lets you record or type an answer, and helps you review it. Speech recognition depends on browser support.</p><div className="prompt-card"><small>YOUR QUESTION</small><strong>{prompts[prompt]}</strong><button onClick={()=>{setPrompt((prompt+1)%prompts.length);setTranscript('');setAnswer('')}}>New question <ChevronRight size={15}/></button></div></div><div className="practice-card"><label>Your answer</label><textarea value={answer||transcript} onChange={e=>{setAnswer(e.target.value);setTranscript('')}} placeholder="Speak or type your answer here..." rows="6"/><div className="practice-actions"><button className="btn btn-dark" onClick={startSpeech} disabled={recording}><Mic size={16}/>{recording?'Listening…':'Speak answer'}</button><button className="btn btn-lime" onClick={()=>setTranscript('')}>Clear</button></div><p className="practice-tip">Review checklist: Did you answer the question? Give a reason? Add an example? Use linking phrases?</p></div></div>}
+
+    {tab==='vocabulary' && <div className="feature-panel flashcard-panel"><div><span className="feature-kicker">VOCABULARY BUILDER</span><h3>One useful word at a time.</h3><p>Tap the card to reveal its meaning and example.</p></div><button className="flashcard" onClick={()=>setFlipped(v=>!v)}><span>{flipped?'MEANING & EXAMPLE':'WORD'}</span><strong>{flipped?<>{cards[card][1]}<small>{cards[card][2]}</small></>:cards[card][0]}</strong><small>Tap to {flipped?'see the word':'flip the card'}</small></button><div className="flashcard-controls"><button onClick={()=>{setCard((card+cards.length-1)%cards.length);setFlipped(false)}}><ChevronLeft/> Previous</button><span>{card+1} / {cards.length}</span><button onClick={()=>{setCard((card+1)%cards.length);setFlipped(false)}}>Next <ChevronRight/></button></div></div>}
+
+    {tab==='ielts' && <div className="feature-panel quiz-panel"><div><span className="feature-kicker">IELTS-STYLE PRACTICE</span><h3>Quick English skills check.</h3><p>Five original questions for vocabulary and grammar practice. This is not an official IELTS score or full exam.</p></div>{questions.map((q,i)=><div className="quiz-question" key={i}><strong>{i+1}. {q.q}</strong>{q.a.map((a,j)=><label key={j}><input type="radio" name={'q'+i} checked={quiz[i]===j} onChange={()=>{setQuiz(p=>({...p,[i]:j}));setSubmitted(false)}}/>{a}</label>)}{submitted&&<p className={quiz[i]===q.correct?'correct':'incorrect'}>{quiz[i]===q.correct?'Correct. ': 'Review: '}{q.why}</p>}</div>)}<button className="btn btn-dark" onClick={()=>setSubmitted(true)}>Check answers</button>{submitted&&<strong className="quiz-score">Your result: {score} / {questions.length}</strong>}</div>}
+
+    {tab==='community' && <div className="feature-panel community-panel"><div><span className="feature-kicker">LEARN TOGETHER</span><h3>A kind, helpful learning community.</h3><p>Share learning tips and questions. Keep posts respectful and never share private contact details.</p></div>{session?<form onSubmit={publishPost} className="community-form"><textarea value={post} onChange={e=>setPost(e.target.value)} maxLength="500" placeholder="Share a learning tip or ask a question..." rows="3"/><button className="btn btn-dark">Publish post</button></form>:<p>Sign in to participate in the community.</p>}<div className="community-feed">{loadingPosts?'Loading posts…':posts.length?posts.map(p=><article key={p.id}><div><strong>{p.author_name}</strong><small>{new Date(p.created_at).toLocaleDateString()}</small></div><p>{p.body}</p></article>):<p>No posts yet. Start a supportive conversation.</p>}</div></div>}
+
+    {tab==='teachers' && <div className="feature-panel teacher-panel"><div><span className="feature-kicker">TEACHER SPACE</span><h3>Teach. Guide. Inspire.</h3><p>Teacher accounts can help manage learning content. Student accounts cannot grant themselves administrator privileges.</p></div>{isAdmin?<div className="teacher-list"><h4>Current teachers</h4>{teachers.length?teachers.map(t=><div key={t.id}><span>{t.display_name||'Teacher'}</span><button onClick={()=>setTeacher(t.id,'user')}>Remove teacher</button></div>):<p>No teacher accounts yet.</p>}</div>:<p>Interested in teaching on SpeakUp? Submit a request for administrator review.</p>}{!isAdmin&&<button className="btn btn-dark" onClick={requestTeacher}>Request teacher account</button>}</div>}
+
+    {tab==='progress' && <div className="feature-panel progress-panel"><div><span className="feature-kicker">YOUR ACHIEVEMENTS</span><h3>Every lesson counts.</h3><p>Your XP is earned by completing lessons. Keep a steady learning routine and celebrate small wins.</p></div><div className="achievement-grid"><div><Sparkles/><strong>{xp} XP</strong><small>Total experience</small></div><div><Flame/><strong>{streak} day{streak===1?'':'s'}</strong><small>Daily visit streak*</small></div><div><CheckCircle2/><strong>{progress.length}</strong><small>Lessons completed</small></div></div><p className="streak-note">*Your visit streak is stored in this browser. XP and completed lessons are linked to your account progress.</p><button className="btn btn-dark" onClick={()=>window.print()}><Award size={16}/> Print learning certificate</button><p className="streak-note">Certificate is a personal progress summary, not an accredited qualification.</p></div>}
+  </section>;
+}

@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { words as revisionWords } from './LearningExtras';
 import { BookOpen, Mic, Users, GraduationCap, Award, Flame, Sparkles, ChevronLeft, ChevronRight, CheckCircle2, Volume2 } from 'lucide-react';
 
-const cards = [
+const starterCards = [
   ['articulate','able to express ideas clearly','She gave an articulate answer during the discussion.'],
   ['compelling','very interesting or convincing','The speaker made a compelling argument.'],
   ['reluctant','not willing or eager to do something','He was reluctant to speak in front of the class.'],
@@ -9,6 +10,8 @@ const cards = [
   ['substantial','large in amount or importance','There has been substantial progress this year.'],
   ['perspective','a particular way of viewing something','Try to understand the issue from another perspective.']
 ];
+
+const cards = [...starterCards, ...revisionWords.map(([word,meaning])=>[word,meaning,`The article uses “${word}” in its discussion.`])];
 
 const questions = [
   {q:'Which phrase best introduces a contrasting point?',a:['In addition','On the other hand','For instance','As a result'],correct:1,why:'“On the other hand” introduces a contrasting idea.'},

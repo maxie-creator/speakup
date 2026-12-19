@@ -187,7 +187,7 @@ function analyseSpeakingAnswer(value, part) {
   return { count: words.length, notes };
 }
 
-export default function FeatureHub({session, profile, progress, isAdmin, supabase, onMessage, initialTab='speaking', allowedTabs=null, compact=false, initialIeltsMode='questions'}) {
+export default function FeatureHub({session, profile, progress, isAdmin, supabase, onMessage, initialTab='speaking', allowedTabs=null, compact=false, initialIeltsMode='questions', initialReadingSection='practice'}) {
   const [tab,setTab] = useState(initialTab);
   const [card,setCard] = useState(0);
   const [flipped,setFlipped] = useState(false);
@@ -204,7 +204,7 @@ export default function FeatureHub({session, profile, progress, isAdmin, supabas
   const [readingType,setReadingType] = useState('multiple');
   const [tfngAnswers,setTfngAnswers] = useState({});
   const [readingSet,setReadingSet] = useState(0);
-  const [readingSection,setReadingSection] = useState('practice');
+  const [readingSection,setReadingSection] = useState(initialReadingSection);
   const [submitted,setSubmitted] = useState(false);
   const [posts,setPosts] = useState([]);
   const [post,setPost] = useState('');

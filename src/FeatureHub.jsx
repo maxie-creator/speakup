@@ -178,6 +178,27 @@ const readingLibrary = [
 ];
 
 // Additional original passages: 13 more full tests (39 passages).
+function make([title, paragraphA, paragraphB, paragraphC, trueStatement, completionA, completionB, heading]) {
+  const distractors = [
+    'A problem that remains unresolved',
+    'How a subject developed over time',
+    'The role of local communities',
+    'A comparison of different approaches'
+  ].filter(item => item !== heading);
+  return {
+    title,
+    text: `A. ${paragraphA}\n\nB. ${paragraphB}\n\nC. ${paragraphC}`,
+    qs: [
+      { type: 'tfng', q: trueStatement, answer: 'True', why: 'The passage directly supports this statement.' },
+      { type: 'completion', q: 'Complete the sentence: ' + completionA, answer: completionA.split(' ').slice(-2).join(' '), why: 'The key information appears in the passage.' },
+      { type: 'completion', q: 'Complete the sentence: ' + completionB, answer: completionB, why: 'This phrase is stated in the passage.' },
+      { type: 'info', q: 'Which paragraph contains information about practical conditions or limitations?', options: ['A', 'B', 'C'], answer: 'B', why: 'Paragraph B explains the practical conditions and limitations.' },
+      { type: 'headings', q: 'Choose the best heading for paragraph C.', options: [heading, ...distractors.slice(0, 3)], answer: 0, why: 'This heading summarises the main point of paragraph C.' },
+      { type: 'mcq', q: 'What is the main purpose of this passage?', options: ['To explain the topic and discuss its wider implications', 'To argue that the subject should be abandoned', 'To provide a personal diary of one event', 'To compare fictional stories'], answer: 0, why: 'The passage introduces the topic, explains key details and considers its broader significance.' }
+    ]
+  };
+}
+
 const additionalReadingData = [
   ["The future of city farming","Rooftop farms are appearing in some densely populated areas. They make use of spaces that would otherwise remain unused and can bring food production closer to consumers. Some projects grow leafy vegetables in lightweight containers, while others use greenhouses to control temperature and water.","Urban farming still faces practical limits. Roofs must be assessed for structural safety, and access to water can be expensive. Projects also need reliable workers and a plan for distributing produce before it spoils.","A number of cities support pilot projects through training and small grants. Early reports often focus on how much food is harvested, but organisers increasingly record water use, energy demand and participation by local residents.","Cities support pilot projects through training and small grants.","structural safety","pilot projects","Making rooftops productive"],
   ["Mapping the night sky","For centuries, people used the stars to navigate and to organise calendars. Modern astronomers use far more precise instruments, but the basic challenge remains: observations must be recorded carefully before patterns can be identified.","Light pollution makes this work harder in urban areas. Bright outdoor lighting can reduce the visibility of faint objects, so observatories are often located far from large towns. Some researchers also use computer models to separate useful signals from background interference.","Public astronomy groups contribute by recording observations and sharing images. Their equipment may be modest, yet coordinated projects can help identify changes that professional teams later investigate.","Public groups share observations and images.","light pollution","coordinated projects","From traditional navigation to modern observation"],

@@ -107,8 +107,8 @@ const challenges=[
 const localDate=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
 const dayOfYear=Math.floor((new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate())-new Date(new Date().getFullYear(),0,0))/86400000);
 const todayChallenge=challenges[(dayOfYear-1)%challenges.length];
-export default function LearningExtras(){
-const[t,setT]=useState('grammar'),[gi,setGi]=useState(0),[ga,setGa]=useState(null),[gc,setGc]=useState(false),[sec,setSec]=useState(0),[testOrder]=useState(()=>Array.from({length:10},(_,i)=>i).sort(()=>Math.random()-.5)),[ans,setAns]=useState({}),[submitted,setSubmitted]=useState(false),[script,setScript]=useState(false),[playing,setPlaying]=useState(false),[done,setDone]=useState(false),[wi,setWi]=useState(0),[known,setKnown]=useState([]),[tasks,setTasks]=useState([]),[task,setTask]=useState(''),[mins,setMins]=useState('20'),[marks,setMarks]=useState([]);
+export default function LearningExtras({initialTab='grammar'}){
+const[t,setT]=useState(initialTab),[gi,setGi]=useState(0),[ga,setGa]=useState(null),[gc,setGc]=useState(false),[sec,setSec]=useState(0),[testOrder]=useState(()=>Array.from({length:10},(_,i)=>i).sort(()=>Math.random()-.5)),[ans,setAns]=useState({}),[submitted,setSubmitted]=useState(false),[script,setScript]=useState(false),[playing,setPlaying]=useState(false),[done,setDone]=useState(false),[wi,setWi]=useState(0),[known,setKnown]=useState([]),[tasks,setTasks]=useState([]),[task,setTask]=useState(''),[mins,setMins]=useState('20'),[marks,setMarks]=useState([]);
 const activeSec=testOrder[Math.floor(sec/4)]*4+(sec%4);
 useEffect(()=>{try{setTasks(JSON.parse(localStorage.getItem('su-tasks')||'[]'));setMarks(JSON.parse(localStorage.getItem('su-marks')||'[]'));setKnown(JSON.parse(localStorage.getItem('su-known')||'[]'));setDone(localStorage.getItem('su-done-'+localDate())==='true')}catch{}},[]);
 const saveTasks=x=>{setTasks(x);localStorage.setItem('su-tasks',JSON.stringify(x))},saveMarks=x=>{setMarks(x);localStorage.setItem('su-marks',JSON.stringify(x))};

@@ -158,3 +158,12 @@ body{background:var(--paper);color:var(--ink)}
 .reading-passage p{font-size:13px;line-height:1.9;margin:0 0 13px}
 .reading-passage p:last-child{margin-bottom:0}
 @media(max-width:600px){.reading-passage{padding:16px}.reading-instructions{flex-direction:column}.ielts-mode-tabs button{flex:1}}
+
+
+/* IELTS reading library selector */
+.reading-library-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:14px 16px;border:1px solid #e3e9df;border-radius:10px;background:#fbfcf9}
+.reading-library-bar div{display:flex;flex-direction:column;gap:4px}
+.reading-library-bar strong{font-size:13px;color:#26362a}
+.reading-library-bar small{font-size:10px;color:#788477}
+.reading-library-bar select{max-width:100%;min-width:230px;padding:10px 12px;border:1px solid #dce4d8;border-radius:8px;background:#fff;color:#26362a;font-size:11px}
+.reading-actions{display:flex;gap:9px;flex-wrap:wrap}

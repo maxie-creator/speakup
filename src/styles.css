@@ -308,3 +308,9 @@ body{background:var(--paper);color:var(--ink)}
   .certificate-print{position:absolute!important;inset:0!important;width:100%!important;padding:0!important;border:0!important;box-shadow:none!important}
   .certificate-inner{min-height:170mm;border:5px double #9bb47f!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
+
+.listening-campus-map{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:13px;border:1px solid #dfe7d9;border-radius:12px;background:#f8faf5}
+.listening-campus-map .map-cell{min-height:66px;display:grid;place-items:center;text-align:center;padding:9px;border:1px solid #dce5d6;border-radius:8px;background:#fff;color:#53634f;font-size:11px;font-weight:700}
+.listening-campus-map .map-garden{background:#e8f0df;border-color:#cadbb9;color:#557343}
+.listening-campus-map .map-entrance{background:#1b2a20;border-color:#1b2a20;color:#fff}
+@media(max-width:520px){.listening-campus-map{gap:5px;padding:8px}.listening-campus-map .map-cell{min-height:55px;padding:5px;font-size:9px}}

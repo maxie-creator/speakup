@@ -12,10 +12,17 @@ const cards = [
 
 const questions = [
   {q:'Which phrase best introduces a contrasting point?',a:['In addition','On the other hand','For instance','As a result'],correct:1,why:'“On the other hand” introduces a contrasting idea.'},
-  {q:'Choose the grammatically correct sentence.',a:['She suggested to go earlier.','She suggested going earlier.','She suggested go earlier.','She suggesting going earlier.'],correct:1,why:'Suggest is commonly followed by a gerund (-ing form).'},
+  {q:'Choose the grammatically correct sentence.',a:['She suggested to go earlier.','She suggested going earlier.','She suggested go earlier.','She suggesting going earlier.'],correct:1,why:'Suggest is commonly followed by a gerund.'},
   {q:'What is the closest meaning of “significant”?',a:['Unimportant','Temporary','Important','Unusual'],correct:2,why:'Significant means important or meaningful.'},
-  {q:'Complete the sentence: If I had known, I ___ you.',a:['will tell','would have told','told','would tell'],correct:1,why:'This is a third conditional: If + past perfect, would have + past participle.'},
-  {q:'Which is the most suitable academic phrase?',a:['Kids these days','A lot of stuff','A considerable number of','Things are pretty bad'],correct:2,why:'“A considerable number of” is more formal and precise.'}
+  {q:'If I had known, I ___ you.',a:['will tell','would have told','told','would tell'],correct:1,why:'This is a third conditional.'},
+  {q:'Which is the most suitable academic phrase?',a:['Kids these days','A lot of stuff','A considerable number of','Things are pretty bad'],correct:2,why:'This is more formal and precise.'},
+  {q:'Choose the correct form: The number of applicants ___ increased.',a:['have','are','has','were'],correct:2,why:'“The number” is singular, so use has.'},
+  {q:'The word “mitigate” is closest in meaning to:',a:['Worsen','Reduce','Predict','Ignore'],correct:1,why:'Mitigate means to make something less severe.'},
+  {q:'Choose the correct collocation.',a:['Do a decision','Make a decision','Create a homework','Take an effort'],correct:1,why:'The natural collocation is “make a decision”.'},
+  {q:'Although the method was expensive, it was ___ effective.',a:['nevertheless','despite','whereas','otherwise'],correct:0,why:'“Nevertheless” links a contrast with the previous clause.'},
+  {q:'Which sentence uses the article correctly?',a:['She is an university student.','She is a university student.','She is university student.','She is the university student.'],correct:1,why:'University begins with a /juː/ sound, so use “a”.'},
+  {q:'“A growing body of evidence” means:',a:['Evidence is disappearing','More evidence is becoming available','Evidence is physical','The evidence is unreliable'],correct:1,why:'The phrase describes an increasing amount of research or evidence.'},
+  {q:'Choose the best completion: Not only ___ the cost, but it also saves time.',a:['it reduces','does it reduce','it reduce','reduces it'],correct:1,why:'Inversion follows “Not only” at the beginning of a clause.'}
 ];
 
 const prompts = [
@@ -34,6 +41,9 @@ export default function FeatureHub({session, profile, progress, isAdmin, supabas
   const [transcript,setTranscript] = useState('');
   const [prompt,setPrompt] = useState(0);
   const [quiz,setQuiz] = useState({});
+  const [ieltsMode,setIeltsMode] = useState('questions');
+  const [readingAnswers,setReadingAnswers] = useState({});
+  const [readingSubmitted,setReadingSubmitted] = useState(false);
   const [submitted,setSubmitted] = useState(false);
   const [posts,setPosts] = useState([]);
   const [post,setPost] = useState('');
@@ -80,6 +90,15 @@ export default function FeatureHub({session, profile, progress, isAdmin, supabas
 
   const xp = progress.length * 25;
   const score = useMemo(()=>questions.reduce((n,q,i)=>n+(quiz[i]===q.correct?1:0),0),[quiz]);
+  const readingQuestions = [
+    {q:'What is the main purpose of the passage?',a:['To argue that all cities should ban cars','To explain how one city changed its transport system','To compare train manufacturers','To describe the history of cycling'],correct:1,why:'The passage describes a city’s transport changes and their effects.'},
+    {q:'What problem did the city face before the changes?',a:['A shortage of schools','Heavy congestion in the centre','Too many railway stations','A lack of tourists'],correct:1,why:'The passage identifies congestion in the central area as a major problem.'},
+    {q:'Why were some residents initially doubtful?',a:['They thought the project would be too expensive','They preferred travelling by boat','They wanted fewer buses','They opposed new housing'],correct:0,why:'Some residents questioned whether the investment would be worthwhile.'},
+    {q:'Which improvement helped passengers change between transport types?',a:['A single payment system','Free bicycles for everyone','A new airport','Longer shop opening hours'],correct:0,why:'One payment system made transfers easier.'},
+    {q:'The word “gradually” is closest in meaning to:',a:['Suddenly','Carefully','Little by little','Unwillingly'],correct:2,why:'Gradually means happening over a period of time.'},
+    {q:'What does the writer suggest about the project’s success?',a:['It solved every transport problem','It had benefits but still needs further work','It failed to attract passengers','It only helped visitors'],correct:1,why:'The final paragraph notes improvements while recognising remaining challenges.'}
+  ];
+  const readingScore = readingQuestions.reduce((n,q,i)=>n+(readingAnswers[i]===q.correct?1:0),0);
 
   function startSpeech(){
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -193,12 +212,19 @@ export default function FeatureHub({session, profile, progress, isAdmin, supabas
 
     {tab==='vocabulary' && <div className="feature-panel flashcard-panel"><div><span className="feature-kicker">VOCABULARY BUILDER</span><h3>One useful word at a time.</h3><p>Tap the card to reveal its meaning and example.</p></div><button className="flashcard" onClick={()=>setFlipped(v=>!v)}><span>{flipped?'MEANING & EXAMPLE':'WORD'}</span><strong>{flipped?<>{cards[card][1]}<small>{cards[card][2]}</small></>:cards[card][0]}</strong><small>Tap to {flipped?'see the word':'flip the card'}</small></button><div className="flashcard-controls"><button onClick={()=>{setCard((card+cards.length-1)%cards.length);setFlipped(false)}}><ChevronLeft/> Previous</button><span>{card+1} / {cards.length}</span><button onClick={()=>{setCard((card+1)%cards.length);setFlipped(false)}}>Next <ChevronRight/></button></div></div>}
 
-    {tab==='ielts' && <div className="feature-panel quiz-panel"><div><span className="feature-kicker">IELTS-STYLE PRACTICE</span><h3>Quick English skills check.</h3><p>Five original questions for vocabulary and grammar practice. This is not an official IELTS score or full exam.</p></div>{questions.map((q,i)=><div className="quiz-question" key={i}><strong>{i+1}. {q.q}</strong>{q.a.map((a,j)=><label key={j}><input type="radio" name={'q'+i} checked={quiz[i]===j} onChange={()=>{setQuiz(p=>({...p,[i]:j}));setSubmitted(false)}}/>{a}</label>)}{submitted&&<p className={quiz[i]===q.correct?'correct':'incorrect'}>{quiz[i]===q.correct?'Correct. ': 'Review: '}{q.why}</p>}</div>)}<button className="btn btn-dark" onClick={()=>setSubmitted(true)}>Check answers</button>{submitted&&<strong className="quiz-score">Your result: {score} / {questions.length}</strong>}</div>}
-
-    {tab==='community' && <div className="feature-panel community-panel"><div><span className="feature-kicker">LEARN TOGETHER</span><h3>A kind, helpful learning community.</h3><p>Share learning tips and questions. Keep posts respectful and never share private contact details.</p></div>{session?<form onSubmit={publishPost} className="community-form"><textarea value={post} onChange={e=>setPost(e.target.value)} maxLength="500" placeholder="Share a learning tip or ask a question..." rows="3"/><button className="btn btn-dark">Publish post</button></form>:<p>Sign in to participate in the community.</p>}<div className="community-feed">{loadingPosts?'Loading posts…':posts.length?posts.map(p=><article key={p.id}><div><strong>{p.author_name}</strong><small>{new Date(p.created_at).toLocaleDateString()}</small></div><p>{p.body}</p></article>):<p>No posts yet. Start a supportive conversation.</p>}</div></div>}
-
-    {tab==='teachers' && <div className="feature-panel teacher-panel"><div><span className="feature-kicker">TEACHER SPACE</span><h3>Teach. Guide. Inspire.</h3><p>Teacher accounts can help manage learning content. Student accounts cannot grant themselves administrator privileges.</p></div>{isAdmin?<div className="teacher-list"><h4>Current teachers</h4>{teachers.length?teachers.map(t=><div key={t.id}><span>{t.display_name||'Teacher'}</span><button onClick={()=>setTeacher(t.id,'user')}>Remove teacher</button></div>):<p>No teacher accounts yet.</p>}<h4>Pending requests</h4>{teacherRequests.length?teacherRequests.map(t=><div key={t.id}><span>{t.display_name||'Learner'}</span><button onClick={()=>setTeacher(t.user_id,'teacher')}>Approve</button></div>):<p>No pending requests.</p>}</div>:<p>Interested in teaching on SpeakUp? Submit a request for administrator review.</p>}{!isAdmin&&<button className="btn btn-dark" onClick={requestTeacher}>Request teacher account</button>}</div>}
-
-    {tab==='progress' && <div className="feature-panel progress-panel"><div><span className="feature-kicker">YOUR ACHIEVEMENTS</span><h3>Every lesson counts.</h3><p>Your XP is earned by completing lessons. Keep a steady learning routine and celebrate small wins.</p></div><div className="achievement-grid"><div><Sparkles/><strong>{xp} XP</strong><small>Total experience</small></div><div><Flame/><strong>{streak} day{streak===1?'':'s'}</strong><small>Daily visit streak*</small></div><div><CheckCircle2/><strong>{progress.length}</strong><small>Lessons completed</small></div></div><p className="streak-note">*Your visit streak is stored in this browser. XP and completed lessons are linked to your account progress.</p><button className="btn btn-dark" onClick={()=>window.print()}><Award size={16}/> Print learning certificate</button><p className="streak-note">Certificate is a personal progress summary, not an accredited qualification.</p></div>}
-  </section>;
-}
+    {tab==='ielts' && <div className="feature-panel quiz-panel">
+      <div><span className="feature-kicker">IELTS PREPARATION</span><h3>Practise with IELTS-style tasks.</h3><p>Original practice material modelled on IELTS task formats and difficulty. These are not copied official test questions and do not produce an official band score.</p></div>
+      <div className="ielts-mode-tabs"><button className={ieltsMode==='questions'?'active':''} onClick={()=>setIeltsMode('questions')}>Language & skills</button><button className={ieltsMode==='reading'?'active':''} onClick={()=>setIeltsMode('reading')}>Reading test</button></div>
+      {ieltsMode==='questions'?<div className="ielts-question-bank"><p className="practice-tip">12 multiple-choice questions · Grammar, vocabulary and academic language</p>{questions.map((q,i)=><div className="quiz-question" key={i}><strong>{i+1}. {q.q}</strong>{q.a.map((a,j)=><label key={j}><input type="radio" name={'q'+i} checked={quiz[i]===j} onChange={()=>{setQuiz(p=>({...p,[i]:j}));setSubmitted(false)}}/>{a}</label>)}{submitted&&<p className={quiz[i]===q.correct?'correct':'incorrect'}>{quiz[i]===q.correct?'Correct. ':'Review: '}{q.why}</p>}</div>)}<button className="btn btn-dark" onClick={()=>setSubmitted(true)}>Check answers</button>{submitted&&<strong className="quiz-score">Your result: {score} / {questions.length}</strong>}</div>:<div className="reading-test">
+        <div className="reading-instructions"><strong>IELTS Academic Reading · Practice passage</strong><span>Suggested time: 12 minutes · 6 questions</span></div>
+        <article className="reading-passage"><h4>Rethinking the city commute</h4>
+          <p>For much of the twentieth century, many growing cities treated the private car as the central feature of urban transport planning. Roads were widened and parking areas expanded, often at the expense of public spaces. Over time, however, rising traffic levels made journeys through city centres slower and less predictable. Local authorities began to consider whether adding more road capacity was really a lasting solution.</p>
+          <p>One medium-sized city decided to take a different approach. Rather than focusing on a single form of transport, its council introduced a programme combining more frequent buses, protected cycle routes and improved pedestrian areas. A key part of the plan was a common payment system, allowing passengers to use one travel card across several services. This made changing from a bus to a train simpler and reduced the need to buy separate tickets.</p>
+          <p>The programme was not universally welcomed at first. Some shop owners worried that reducing roadside parking would discourage customers, while residents questioned whether the investment would justify its cost. The council responded by introducing the changes in stages and collecting feedback from local businesses and passengers. It also published regular reports comparing travel times and public transport use before and after each stage.</p>
+          <p>After several years, the city recorded shorter average bus journey times on key routes and an increase in the number of people cycling to work. Surveys also suggested that more residents were willing to leave their cars at home for shorter journeys. Nevertheless, the results were not uniform: outer neighbourhoods still had fewer services, and crowded buses remained a concern during peak hours.</p>
+          <p>Transport researchers say the experience offers a useful lesson. A successful system rarely depends on one dramatic change. Instead, reliable connections, clear information and steady investment can make alternatives to driving more attractive. The city’s work is continuing, with further improvements planned for areas that have so far benefited less.</p>
+        </article>
+        {readingQuestions.map((q,i)=><div className="quiz-question" key={i}><strong>{i+1}. {q.q}</strong>{q.a.map((a,j)=><label key={j}><input type="radio" name={'r'+i} checked={readingAnswers[i]===j} onChange={()=>{setReadingAnswers(p=>({...p,[i]:j}));setReadingSubmitted(false)}}/>{a}</label>)}{readingSubmitted&&<p className={readingAnswers[i]===q.correct?'correct':'incorrect'}>{readingAnswers[i]===q.correct?'Correct. ':'Review: '}{q.why}</p>}</div>)}
+        <button className="btn btn-dark" onClick={()=>setReadingSubmitted(true)}>Submit reading answers</button>{readingSubmitted&&<strong className="quiz-score">Reading result: {readingScore} / {readingQuestions.length}</strong>}
+      </div>}
+    </div>}

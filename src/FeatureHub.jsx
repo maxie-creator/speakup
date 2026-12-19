@@ -147,13 +147,52 @@ const speakingPrompts = {
     'Should children be given homework every day?','How can people balance work and personal life?','What makes a good leader?','Should public transport be free?','Why do some traditions disappear over time?','How can cities reduce traffic congestion?','Do social media platforms improve friendships?','What are the advantages of learning a foreign language?','Should museums be free to enter?','How has online shopping changed local businesses?','Why is teamwork important in education and work?','Should schools teach financial literacy?','How can communities support older residents?','What makes people trust information online?','Are modern lifestyles healthier than those in the past?','How can tourism benefit small communities?','Should governments invest more in public libraries?','Why do people choose to move to another country?','What are the risks of relying too much on technology?','How can people become more environmentally responsible?','Is competition always beneficial?','What role should creativity play in education?','How can employers help workers develop new skills?','Why is it important to protect historic buildings?','Should cities create more parks and green spaces?','How do films and television influence culture?','What can individuals do to reduce food waste?','Should university education be available to everyone?','Why do people have different ideas about success?','How might artificial intelligence change everyday jobs?','What are the benefits of volunteering?','How can schools prepare students for unfamiliar challenges?','Should people spend less time using smartphones?','Why is public speaking difficult for many people?','How can local communities attract visitors?','Do people learn more from success or failure?','What makes a workplace pleasant and productive?','Should governments do more to protect wildlife?','How has technology changed the way people shop?','Why is access to sports facilities important?','Can international travel make people more open-minded?','What are the advantages of living in a small town?','How can people judge whether online information is reliable?','Should students help decide what they learn at school?','Why do some people prefer traditional forms of entertainment?','How can cities become more accessible for everyone?','Does advertising create unnecessary demand?','What can be done to make public spaces safer and more welcoming?','How important is it for companies to act ethically?','Should working from home become more common?','Why do people value cultural festivals?','How can technology support people with disabilities?','What are the disadvantages of depending on cars?','Should schools place greater emphasis on communication skills?','How can young people contribute to their communities?','Why might people resist changes in society?','Is it important for a country to preserve regional languages?','How can businesses reduce their environmental impact?','What makes scientific information understandable to the public?','Should cities limit the number of cars in their centres?','How do hobbies contribute to people’s wellbeing?','Why is cooperation between countries necessary?','What are the strengths and weaknesses of online education?','How can people make better use of their free time?','Should famous people be expected to act as role models?','How might transport develop over the next fifty years?','Why do some communities have stronger social connections than others?','What is the best way to encourage people to read more?'
   ]
 };
-const sampleAnswer = 'I think it depends on the situation. One important reason is that it gives people more opportunities to learn from different perspectives. For example, students can share ideas, explain difficult topics and develop their communication skills. Overall, I believe the benefits are significant when people use these opportunities effectively.';
+function getSpeakingGuide(question, part) {
+  const q = question.toLowerCase();
+  const topic = question.replace(/^(do you |what |how often |how much |how many |where |when |which |why |is it |are you |can you |should |would you |describe )/i, '').replace(/[?!.]$/, '').trim();
+  const focus = /why|reason|important|benefit|advantage|disadvantage|should|how has|how can|what makes|what are/.test(q)
+    ? 'Give a clear position, explain why it matters, then support it with a real or realistic example.'
+    : /describe/.test(q)
+      ? 'Tell the story in a clear order: introduce it, add details, explain why it mattered, and finish with your reflection.'
+      : 'Answer the exact question first, then add one reason and one specific detail. Avoid giving a long introduction.';
+  const sample = part === '1'
+    ? 'Yes, I do, especially when I have some free time. The main reason is that it helps me relax and gives me something interesting to focus on. For example, I usually make time for it a few times a week. So, I would say it is a useful part of my routine.'
+    : part === '2'
+      ? 'I’d like to talk about an experience that stands out in my memory. It happened a while ago, when I had the opportunity to try something new. At first, I wasn’t completely sure what to expect, but I prepared carefully and gradually became more confident. What made it memorable was the people involved and what I learned from the experience. Looking back, it taught me to be more open to new challenges, and that is why I still remember it.'
+      : 'I would argue that this depends on people’s circumstances, but there are several important factors to consider. One reason is that it can create opportunities while also requiring people to adapt. For instance, schools and workplaces may introduce new approaches, but these are most effective when people receive proper support. Overall, I believe a balanced approach is usually the most practical solution.';
+  return { topic, focus, sample };
+}
+
+function analyseSpeakingAnswer(value, part) {
+  const text = (value || '').trim();
+  const words = text ? text.split(/\\s+/).filter(Boolean) : [];
+  const lower = text.toLowerCase();
+  const notes = [];
+  if (!text) return { count: 0, notes: ['Write or dictate an answer first. Your review will appear here.'] };
+  const minimum = part === '1' ? 20 : part === '2' ? 90 : 45;
+  if (words.length < minimum) notes.push(part === '2'
+    ? 'Part 2 needs a much longer talk. Aim to speak for 1–2 minutes and develop each cue-card point.'
+    : 'Your answer is quite short. Add another explanation or a specific example so your idea is developed.');
+  else notes.push('Good start: you have enough material to develop your response. Check that every sentence answers the question.');
+  if (!/because|since|as a result|the reason/.test(lower)) notes.push('Add a reason. Example: “I enjoy it because it gives me a chance to learn something new.”');
+  if (!/for example|for instance|such as/.test(lower)) notes.push('Include a concrete example. Example: “For instance, last week I…”');
+  if ((lower.match(/\\b(um|uh|like|you know)\\b/g) || []).length >= 3) notes.push('You may be relying on fillers. Pause briefly instead of repeating “um”, “like” or “you know”.');
+  if (/\\bi am agree\\b/.test(lower)) notes.push('Correction: say “I agree”, not “I am agree”.');
+  if (/\\bhe go\\b|\\bshe go\\b/.test(lower)) notes.push('Grammar check: in the present simple, use “he goes” or “she goes”.');
+  if (/\\byesterday i go\\b/.test(lower)) notes.push('Tense correction: for a finished past event, say “Yesterday, I went…”.');
+  if (/\\bmore better\\b/.test(lower)) notes.push('Correction: say “better”, not “more better”.');
+  if (/\\bpeople is\\b/.test(lower)) notes.push('Subject–verb agreement: say “people are”, not “people is”.');
+  if (!/[.!?]$/.test(text)) notes.push('Try finishing with a complete concluding sentence rather than stopping abruptly.');
+  notes.push('These are automatic practice checks, not an official IELTS band score or a complete grammar assessment.');
+  return { count: words.length, notes };
+}
 
 export default function FeatureHub({session, profile, progress, isAdmin, supabase, onMessage, initialTab='speaking', allowedTabs=null, compact=false}) {
   const [tab,setTab] = useState(initialTab);
   const [card,setCard] = useState(0);
   const [flipped,setFlipped] = useState(false);
   const [answer,setAnswer] = useState('');
+  const [reviewRequested,setReviewRequested] = useState(false);
   const [recording,setRecording] = useState(false);
   const [transcript,setTranscript] = useState('');
   const [prompt,setPrompt] = useState(0);
@@ -200,6 +239,9 @@ export default function FeatureHub({session, profile, progress, isAdmin, supabas
   const score = useMemo(()=>questions.reduce((n,q,i)=>n+(quiz[i]===q.correct?1:0),0),[quiz]);
   const readingQuestions = readingLibrary[readingSet].qs.map(([q,a,correct,why])=>({q,a,correct,why}));
   const readingScore = readingQuestions.reduce((n,q,i)=>n+(readingAnswers[i]===q.correct?1:0),0);
+  const currentSpeakingQuestion = speakingPrompts[speakingPart][prompt%speakingPrompts[speakingPart].length];
+  const speakingGuide = getSpeakingGuide(currentSpeakingQuestion, speakingPart);
+  const speakingFeedback = analyseSpeakingAnswer(answer || transcript, speakingPart);
 
   function startSpeech(){
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -235,11 +277,17 @@ export default function FeatureHub({session, profile, progress, isAdmin, supabas
     {tab==='speaking' && <div className="speaking-studio">
       <div className="feature-panel-copy"><span className="feature-kicker"><Mic size={15}/> SPEAKING STUDIO</span><h3>Build confidence, one answer at a time.</h3><p>Practise IELTS Speaking Parts 1, 2 and 3 with questions and useful guidance.</p></div>
       <div className="speaking-studio-controls">
-        <div className="ielts-mode-tabs">{['1','2','3'].map(part=><button key={part} className={speakingPart===part?'active':''} onClick={()=>{setSpeakingPart(part);setPrompt(0);setAnswer('');setTranscript('')}}>Part {part}</button>)}</div>
-        <div className="prompt-card"><small>{speakingPart==='1'?'SHORT QUESTIONS · 4–5 MINUTES':speakingPart==='2'?'LONG TURN · 1–2 MINUTES':'DISCUSSION · 4–5 MINUTES'}</small><strong>{speakingPrompts[speakingPart][prompt%speakingPrompts[speakingPart].length]}</strong><button onClick={()=>{setPrompt((prompt+1)%speakingPrompts[speakingPart].length);setAnswer('');setTranscript('')}}>Next question <ChevronRight size={15}/></button></div>
-        {speakingPart==='2' && <div className="reading-instructions"><strong>IELTS Part 2 tip</strong><span>Take up to 1 minute to prepare. Make brief notes about who, what, when, where and why.</span></div>}
-        <div className="practice-card"><label>Your practice answer</label><textarea value={answer||transcript} onChange={e=>{setAnswer(e.target.value);setTranscript('')}} placeholder="Type your answer or use the microphone if your browser supports speech recognition..." rows="6"/><div className="practice-actions"><button className="btn btn-dark" onClick={startSpeech} disabled={recording}><Mic size={16}/>{recording?'Listening…':'Dictate answer'}</button><button className="btn btn-lime" onClick={()=>{setAnswer('');setTranscript('')}}>Clear</button></div><p className="practice-tip">Self-review: Did you answer directly? Explain your ideas? Give a relevant example? Use varied vocabulary and clear linking phrases?</p></div>
-        <div className="speaking-review"><strong><BookOpen size={16}/> Example answer structure</strong><p><b>1. Answer:</b> Give your main idea clearly.</p><p><b>2. Explain:</b> Add a reason or detail.</p><p><b>3. Example:</b> Include a specific example.</p><p><b>4. Extend:</b> Add a result, contrast or personal reflection.</p><details><summary>Show a sample response</summary><p>{sampleAnswer}</p><small>Use this as a structure example, not something to memorise.</small></details></div>
+        <div className="ielts-mode-tabs">{['1','2','3'].map(part=><button key={part} className={speakingPart===part?'active':''} onClick={()=>{setSpeakingPart(part);setPrompt(0);setAnswer('');setTranscript('');setReviewRequested(false)}}>Part {part}</button>)}</div>
+        <div className="prompt-card"><small>{speakingPart==='1'?'SHORT QUESTIONS · 4–5 MINUTES':speakingPart==='2'?'LONG TURN · 1–2 MINUTES':'DISCUSSION · 4–5 MINUTES'}</small><strong>{speakingPrompts[speakingPart][prompt%speakingPrompts[speakingPart].length]}</strong><button onClick={()=>{setPrompt((prompt+1)%speakingPrompts[speakingPart].length);setAnswer('');setTranscript('');setReviewRequested(false)}}>Next question <ChevronRight size={15}/></button></div>
+        <div className="speaking-review">
+          <strong><BookOpen size={16}/> How to answer this question</strong>
+          <p><b>Question focus:</b> {speakingGuide.focus}</p>
+          {speakingPart==='1' ? <><p><b>Part 1 method:</b> Answer in 2–4 natural sentences. Give your direct answer, one reason and a small personal detail. Keep it conversational.</p><p><b>Useful language:</b> “I’m quite keen on…”, “One reason is…”, “I usually…”, “It depends on…”</p></> : speakingPart==='2' ? <><p><b>Part 2 method:</b> Use the 1-minute preparation time to note keywords, not full sentences. Speak for 1–2 minutes: introduce the topic, describe details in time order, explain your feelings and finish with why it was memorable.</p><p><b>Useful language:</b> “I’d like to talk about…”, “What I remember most is…”, “At the time…”, “Looking back…”</p></> : <><p><b>Part 3 method:</b> Give a clear opinion, explain the reason, add an example, then consider a contrast or consequence. Develop ideas rather than giving only a yes/no answer.</p><p><b>Useful language:</b> “I would argue that…”, “This is largely because…”, “For instance…”, “Having said that…”</p></>}
+          <details><summary>Show a model sample answer</summary><p>{speakingGuide.sample}</p><small>This is a model of structure and language. Adapt it to the exact question and your own experience; do not memorise it.</small></details>
+          <details><summary>Common mistakes and how to correct them</summary><p><b>Too short:</b> “Yes.” → “Yes, I do, mainly because it helps me relax. For example, I often do it after school.”</p><p><b>No explanation:</b> “It is useful.” → “It is useful because it saves time and makes information easier to access.”</p><p><b>Unclear example:</b> “For example, many things.” → “For example, last month I used it to prepare a presentation.”</p><p><b>Memorised language:</b> Avoid forcing advanced words into every sentence. Choose clear, natural expressions that fit your meaning.</p></details>
+        </div>
+        <div className="practice-card"><label>Your practice answer</label><textarea value={answer||transcript} onChange={e=>{setAnswer(e.target.value);setTranscript('');setReviewRequested(false)}} placeholder="Type your answer or use the microphone if your browser supports speech recognition..." rows="6"/><div className="practice-actions"><button className="btn btn-dark" onClick={startSpeech} disabled={recording}><Mic size={16}/>{recording?'Listening…':'Dictate answer'}</button><button className="btn btn-lime" onClick={()=>{setAnswer('');setTranscript('');setReviewRequested(false)}}>Clear</button><button className="btn btn-lime" onClick={()=>setReviewRequested(true)}>Review my answer</button></div><p className="practice-tip">Try to answer directly, explain your idea, add a specific example and finish naturally.</p></div>
+        {reviewRequested && <div className="speaking-review speaking-feedback"><strong><CheckCircle2 size={16}/> Your practice review</strong><p><b>Word count:</b> {speakingFeedback.count}</p>{speakingFeedback.notes.map((note,i)=><p key={i}>• {note}</p>)}</div>}
       </div>
     </div>}
 

@@ -40,7 +40,7 @@ export default function FeatureHub({session, profile, progress, isAdmin, supabas
   const [loadingPosts,setLoadingPosts] = useState(false);
   const [teachers,setTeachers] = useState([]);
   const [teacherRequests,setTeacherRequests] = useState([]);
-  const [streak,setStreak] = useState(0);
+  const [streak,setStreak] = useState(0);\n  const [feedback,setFeedback] = useState('');\n  const [feedbackLoading,setFeedbackLoading] = useState(false);
 
   useEffect(()=>{
     const today = new Date().toISOString().slice(0,10);
@@ -88,6 +88,20 @@ export default function FeatureHub({session, profile, progress, isAdmin, supabas
     recognition.start();
   }
 
+  async function getSpeakingFeedback(){
+    const responseText=(answer||transcript).trim();
+    if(!session){onMessage?.('Sign in to get AI speaking feedback.');return;}
+    if(responseText.length<15){onMessage?.('Please give a longer answer first.');return;}
+    setFeedbackLoading(true);setFeedback('');
+    try{
+      const response=await fetch('/api/speaking-feedback',{method:'POST',headers:{'Content-Type':'application/json','Authorization:'+'Bearer '+session.access_token},body:JSON.stringify({prompt:prompts[prompt],answer:responseText})});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error||'Feedback could not be generated.');
+      setFeedback(data.feedback);
+    }catch(e){onMessage?.(e.message||'Could not generate feedback.');}
+    finally{setFeedbackLoading(false);}
+  }
+
   async function publishPost(e){
     e.preventDefault();
     if(!session){onMessage?.('Sign in to join the community.');return;}
@@ -122,7 +136,7 @@ export default function FeatureHub({session, profile, progress, isAdmin, supabas
     {!compact && <div className="feature-heading"><div className="eyebrow dark-eyebrow">YOUR LEARNING TOOLKIT</div><h2>More ways to <em>grow.</em></h2><p>Practise a little every day. Your progress stays yours.</p></div>}
     {!compact && <div className="feature-tabs">{tabs.map(([id,label,Icon])=><button key={id} className={tab===id?'feature-tab active':'feature-tab'} onClick={()=>setTab(id)}><Icon size={16}/>{label}</button>)}</div>}
 
-    {tab==='speaking' && <div className="feature-panel"><div className="feature-panel-copy"><span className="feature-kicker"><Sparkles size={15}/> SPEAKING PRACTICE</span><h3>Find your words. Build your confidence.</h3><p>This practice partner gives you a fresh question, lets you record or type an answer, and helps you review it. Speech recognition depends on browser support.</p><div className="prompt-card"><small>YOUR QUESTION</small><strong>{prompts[prompt]}</strong><button onClick={()=>{setPrompt((prompt+1)%prompts.length);setTranscript('');setAnswer('')}}>New question <ChevronRight size={15}/></button></div></div><div className="practice-card"><label>Your answer</label><textarea value={answer||transcript} onChange={e=>{setAnswer(e.target.value);setTranscript('')}} placeholder="Speak or type your answer here..." rows="6"/><div className="practice-actions"><button className="btn btn-dark" onClick={startSpeech} disabled={recording}><Mic size={16}/>{recording?'Listening…':'Speak answer'}</button><button className="btn btn-lime" onClick={()=>setTranscript('')}>Clear</button></div><p className="practice-tip">Review checklist: Did you answer the question? Give a reason? Add an example? Use linking phrases?</p></div></div>}
+    {tab==='speaking' && <div className="feature-panel"><div className="feature-panel-copy"><span className="feature-kicker"><Sparkles size={15}/> SPEAKING PRACTICE</span><h3>Find your words. Build your confidence.</h3><p>This practice partner gives you a fresh question, lets you record or type an answer, and helps you review it. Speech recognition depends on browser support.</p><div className="prompt-card"><small>YOUR QUESTION</small><strong>{prompts[prompt]}</strong><button onClick={()=>{setPrompt((prompt+1)%prompts.length);setTranscript('');setAnswer('')}}>New question <ChevronRight size={15}/></button></div></div><div className="practice-card"><label>Your answer</label><textarea value={answer||transcript} onChange={e=>{setAnswer(e.target.value);setTranscript('')}} placeholder="Speak or type your answer here..." rows="6"/><div className="practice-actions"><button className="btn btn-dark" onClick={startSpeech} disabled={recording}><Mic size={16}/>{recording?'Listening…':'Speak answer'}</button><button className="btn btn-lime" onClick={()=>setTranscript('')}>Clear</button></div><button className="btn btn-dark ai-feedback-button" onClick={getSpeakingFeedback} disabled={feedbackLoading||!(answer||transcript).trim()}><Sparkles size={16}/>{feedbackLoading?'Reviewing your answer…':'Get AI feedback'}</button>{feedback&&<div className="speaking-feedback"><strong><Sparkles size={16}/> Your speaking feedback</strong><div>{feedback}</div></div>}<p className="practice-tip">Review checklist: Did you answer the question? Give a reason? Add an example? Use linking phrases?</p></div></div>}
 
     {tab==='vocabulary' && <div className="feature-panel flashcard-panel"><div><span className="feature-kicker">VOCABULARY BUILDER</span><h3>One useful word at a time.</h3><p>Tap the card to reveal its meaning and example.</p></div><button className="flashcard" onClick={()=>setFlipped(v=>!v)}><span>{flipped?'MEANING & EXAMPLE':'WORD'}</span><strong>{flipped?<>{cards[card][1]}<small>{cards[card][2]}</small></>:cards[card][0]}</strong><small>Tap to {flipped?'see the word':'flip the card'}</small></button><div className="flashcard-controls"><button onClick={()=>{setCard((card+cards.length-1)%cards.length);setFlipped(false)}}><ChevronLeft/> Previous</button><span>{card+1} / {cards.length}</span><button onClick={()=>{setCard((card+1)%cards.length);setFlipped(false)}}>Next <ChevronRight/></button></div></div>}
 

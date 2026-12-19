@@ -43,6 +43,9 @@ export default function FeatureHub({session, profile, progress, isAdmin, supabas
   const [streak,setStreak] = useState(0);
   const [feedback,setFeedback] = useState('');
   const [feedbackLoading,setFeedbackLoading] = useState(false);
+  const [voiceMessages,setVoiceMessages] = useState([]);
+  const [voiceBusy,setVoiceBusy] = useState(false);
+  const [voiceListening,setVoiceListening] = useState(false);
 
   useEffect(()=>{
     const today = new Date().toISOString().slice(0,10);
@@ -104,6 +107,45 @@ export default function FeatureHub({session, profile, progress, isAdmin, supabas
     finally{setFeedbackLoading(false);}
   }
 
+  async function sendVoiceMessage(text){
+    const message=String(text||'').trim();
+    if(!message || !session) return;
+    const next=[...voiceMessages,{role:'user',content:message}].slice(-10);
+    setVoiceMessages(next);
+    setVoiceBusy(true);
+    try{
+      const response=await fetch('/api/speaking-chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},body:JSON.stringify({messages:next})});
+      const data=await response.json();
+      if(!response.ok) throw new Error(data.error||'The AI could not reply. Please try again.');
+      const reply=String(data.reply||'I could not prepare a reply. Please try again.');
+      setVoiceMessages(p=>[...p,{role:'assistant',content:reply}].slice(-10));
+      if('speechSynthesis' in window){
+        window.speechSynthesis.cancel();
+        const utterance=new SpeechSynthesisUtterance(reply);
+        utterance.lang='en-US';
+        utterance.rate=0.96;
+        window.speechSynthesis.speak(utterance);
+      }
+    }catch(e){onMessage?.(e.message||'Voice chat is unavailable right now.');}
+    finally{setVoiceBusy(false);}
+  }
+
+  function startVoiceChat(){
+    const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!SpeechRecognition){onMessage?.('Voice input is not supported in this browser. Try Chrome or type your answer in speaking practice.');return;}
+    if(!session){onMessage?.('Sign in to talk with the AI.');return;}
+    if(!('speechSynthesis' in window)){onMessage?.('Spoken AI replies are not supported in this browser.');return;}
+    window.speechSynthesis.cancel();
+    const recognition=new SpeechRecognition();
+    recognition.lang='en-US';recognition.interimResults=false;recognition.continuous=false;
+    let spoken='';
+    recognition.onstart=()=>setVoiceListening(true);
+    recognition.onresult=e=>{spoken=Array.from(e.results).map(r=>r[0].transcript).join(' ').trim();};
+    recognition.onerror=()=>{setVoiceListening(false);onMessage?.('Microphone access failed. Allow microphone access for this website and try again.');};
+    recognition.onend=()=>{setVoiceListening(false);if(spoken) sendVoiceMessage(spoken);};
+    try{recognition.start();}catch(e){setVoiceListening(false);onMessage?.('Could not start the microphone. Please try again.');}
+  }
+
   async function publishPost(e){
     e.preventDefault();
     if(!session){onMessage?.('Sign in to join the community.');return;}
@@ -139,6 +181,15 @@ export default function FeatureHub({session, profile, progress, isAdmin, supabas
     {!compact && <div className="feature-tabs">{tabs.map(([id,label,Icon])=><button key={id} className={tab===id?'feature-tab active':'feature-tab'} onClick={()=>setTab(id)}><Icon size={16}/>{label}</button>)}</div>}
 
     {tab==='speaking' && <div className="feature-panel"><div className="feature-panel-copy"><span className="feature-kicker"><Sparkles size={15}/> SPEAKING PRACTICE</span><h3>Find your words. Build your confidence.</h3><p>This practice partner gives you a fresh question, lets you record or type an answer, and helps you review it. Speech recognition depends on browser support.</p><div className="prompt-card"><small>YOUR QUESTION</small><strong>{prompts[prompt]}</strong><button onClick={()=>{setPrompt((prompt+1)%prompts.length);setTranscript('');setAnswer('')}}>New question <ChevronRight size={15}/></button></div></div><div className="practice-card"><label>Your answer</label><textarea value={answer||transcript} onChange={e=>{setAnswer(e.target.value);setTranscript('')}} placeholder="Speak or type your answer here..." rows="6"/><div className="practice-actions"><button className="btn btn-dark" onClick={startSpeech} disabled={recording}><Mic size={16}/>{recording?'Listening…':'Speak answer'}</button><button className="btn btn-lime" onClick={()=>setTranscript('')}>Clear</button></div><button className="btn btn-dark ai-feedback-button" onClick={getSpeakingFeedback} disabled={feedbackLoading||!(answer||transcript).trim()}><Sparkles size={16}/>{feedbackLoading?'Reviewing your answer…':'Get AI feedback'}</button>{feedback&&<div className="speaking-feedback"><strong><Sparkles size={16}/> Your speaking feedback</strong><div>{feedback}</div></div>}<p className="practice-tip">Review checklist: Did you answer the question? Give a reason? Add an example? Use linking phrases?</p></div></div>}
+
+    {tab==='speaking' && <div className="voice-chat-panel">
+      <div className="voice-chat-heading"><span className="feature-kicker"><Mic size={15}/> LIVE VOICE PRACTICE</span><h3>Have a conversation in English.</h3><p>Tap the microphone, say something, and SpeakUp's AI will answer aloud. Tap again for each turn.</p></div>
+      <div className="voice-chat-window">
+        <div className="voice-chat-messages">{voiceMessages.length?voiceMessages.map((m,i)=><div key={i} className={'voice-message '+m.role}><b>{m.role==='assistant'?'SpeakUp AI':'You'}</b><p>{m.content}</p></div>):<p className="voice-empty">Your conversation will appear here. Try saying: “Hi! Can we practise talking about hobbies?”</p>}</div>
+        <div className="voice-chat-controls"><button className="btn btn-dark" onClick={startVoiceChat} disabled={voiceListening||voiceBusy}><Mic size={16}/>{voiceListening?'Listening…':voiceBusy?'Thinking…':'Talk to SpeakUp'}</button><button className="btn btn-lime" onClick={()=>{window.speechSynthesis?.cancel();setVoiceMessages([])}}>New conversation</button></div>
+        <small className="voice-chat-note">Your browser will ask for microphone permission. Use headphones if audio echoes.</small>
+      </div>
+    </div>}
 
     {tab==='vocabulary' && <div className="feature-panel flashcard-panel"><div><span className="feature-kicker">VOCABULARY BUILDER</span><h3>One useful word at a time.</h3><p>Tap the card to reveal its meaning and example.</p></div><button className="flashcard" onClick={()=>setFlipped(v=>!v)}><span>{flipped?'MEANING & EXAMPLE':'WORD'}</span><strong>{flipped?<>{cards[card][1]}<small>{cards[card][2]}</small></>:cards[card][0]}</strong><small>Tap to {flipped?'see the word':'flip the card'}</small></button><div className="flashcard-controls"><button onClick={()=>{setCard((card+cards.length-1)%cards.length);setFlipped(false)}}><ChevronLeft/> Previous</button><span>{card+1} / {cards.length}</span><button onClick={()=>{setCard((card+1)%cards.length);setFlipped(false)}}>Next <ChevronRight/></button></div></div>}
 

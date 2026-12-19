@@ -38,7 +38,8 @@ export default function FeatureHub({session, profile, progress, isAdmin, supabas
   const [posts,setPosts] = useState([]);
   const [post,setPost] = useState('');
   const [loadingPosts,setLoadingPosts] = useState(false);
-  const [teachers,setTeachers] = useState([]);\n  const [teacherRequests,setTeacherRequests] = useState([]);
+  const [teachers,setTeachers] = useState([]);
+  const [teacherRequests,setTeacherRequests] = useState([]);
   const [streak,setStreak] = useState(0);
 
   useEffect(()=>{

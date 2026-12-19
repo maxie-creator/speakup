@@ -40,7 +40,9 @@ export default function FeatureHub({session, profile, progress, isAdmin, supabas
   const [loadingPosts,setLoadingPosts] = useState(false);
   const [teachers,setTeachers] = useState([]);
   const [teacherRequests,setTeacherRequests] = useState([]);
-  const [streak,setStreak] = useState(0);\n  const [feedback,setFeedback] = useState('');\n  const [feedbackLoading,setFeedbackLoading] = useState(false);
+  const [streak,setStreak] = useState(0);
+  const [feedback,setFeedback] = useState('');
+  const [feedbackLoading,setFeedbackLoading] = useState(false);
 
   useEffect(()=>{
     const today = new Date().toISOString().slice(0,10);
@@ -94,7 +96,7 @@ export default function FeatureHub({session, profile, progress, isAdmin, supabas
     if(responseText.length<15){onMessage?.('Please give a longer answer first.');return;}
     setFeedbackLoading(true);setFeedback('');
     try{
-      const response=await fetch('/api/speaking-feedback',{method:'POST',headers:{'Content-Type':'application/json','Authorization:'+'Bearer '+session.access_token},body:JSON.stringify({prompt:prompts[prompt],answer:responseText})});
+      const response=await fetch('/api/speaking-feedback',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},body:JSON.stringify({prompt:prompts[prompt],answer:responseText})});
       const data=await response.json();
       if(!response.ok)throw new Error(data.error||'Feedback could not be generated.');
       setFeedback(data.feedback);

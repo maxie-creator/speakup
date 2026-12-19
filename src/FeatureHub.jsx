@@ -130,12 +130,12 @@ const readingLibrary = [
 ['What gives a fuller picture?',['Combining different sources of information','Using appearance alone','Measuring only once','Ignoring community observations'],0,'The final sentence supports combining sources.']]}
 ];
 
-const prompts = [
-  'Describe a skill you would like to learn. Why is it useful?',
-  'Do you think technology makes people more creative?',
-  'Describe a place where you feel comfortable.',
-  'Should schools teach practical life skills? Why or why not?'
-];
+const speakingPrompts = {
+  1: ['Do you work or study?','What do you enjoy doing in your free time?','How often do you use the internet?','Do you prefer studying alone or with others?','What kind of music do you enjoy?','Do you like learning languages?'],
+  2: ['Describe a skill you would like to learn.','Describe a place where you feel comfortable.','Describe a person who has helped you.','Describe a memorable journey.','Describe a book or film you enjoyed.','Describe something useful you own.'],
+  3: ['Why do some people find it difficult to learn new skills?','How has technology changed the way people communicate?','Should schools focus more on practical skills?','What makes a city a good place for young people?','Do people have less free time than in the past?','How can communities encourage people to read?']
+};
+const sampleAnswer = 'I think it depends on the situation. One important reason is that it gives people more opportunities to learn from different perspectives. For example, students can share ideas, explain difficult topics and develop their communication skills. Overall, I believe the benefits are significant when people use these opportunities effectively.';
 
 export default function FeatureHub({session, profile, progress, isAdmin, supabase, onMessage, initialTab='speaking', allowedTabs=null, compact=false}) {
   const [tab,setTab] = useState(initialTab);
@@ -145,6 +145,7 @@ export default function FeatureHub({session, profile, progress, isAdmin, supabas
   const [recording,setRecording] = useState(false);
   const [transcript,setTranscript] = useState('');
   const [prompt,setPrompt] = useState(0);
+  const [speakingPart,setSpeakingPart] = useState('1');
   const [quiz,setQuiz] = useState({});
   const [ieltsMode,setIeltsMode] = useState('questions');
   const [readingAnswers,setReadingAnswers] = useState({});
@@ -157,11 +158,6 @@ export default function FeatureHub({session, profile, progress, isAdmin, supabas
   const [teachers,setTeachers] = useState([]);
   const [teacherRequests,setTeacherRequests] = useState([]);
   const [streak,setStreak] = useState(0);
-  const [feedback,setFeedback] = useState('');
-  const [feedbackLoading,setFeedbackLoading] = useState(false);
-  const [voiceMessages,setVoiceMessages] = useState([]);
-  const [voiceBusy,setVoiceBusy] = useState(false);
-  const [voiceListening,setVoiceListening] = useState(false);
 
   useEffect(()=>{
     const today = new Date().toISOString().slice(0,10);
@@ -211,59 +207,6 @@ export default function FeatureHub({session, profile, progress, isAdmin, supabas
     recognition.start();
   }
 
-  async function getSpeakingFeedback(){
-    const responseText=(answer||transcript).trim();
-    if(!session){onMessage?.('Sign in to get AI speaking feedback.');return;}
-    if(responseText.length<15){onMessage?.('Please give a longer answer first.');return;}
-    setFeedbackLoading(true);setFeedback('');
-    try{
-      const response=await fetch('/api/speaking-feedback',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},body:JSON.stringify({prompt:prompts[prompt],answer:responseText})});
-      const data=await response.json();
-      if(!response.ok)throw new Error(data.error||'Feedback could not be generated.');
-      setFeedback(data.feedback);
-    }catch(e){onMessage?.(e.message||'Could not generate feedback.');}
-    finally{setFeedbackLoading(false);}
-  }
-
-  async function sendVoiceMessage(text){
-    const message=String(text||'').trim();
-    if(!message || !session) return;
-    const next=[...voiceMessages,{role:'user',content:message}].slice(-10);
-    setVoiceMessages(next);
-    setVoiceBusy(true);
-    try{
-      const response=await fetch('/api/speaking-chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},body:JSON.stringify({messages:next})});
-      const data=await response.json();
-      if(!response.ok) throw new Error(data.error||'The AI could not reply. Please try again.');
-      const reply=String(data.reply||'I could not prepare a reply. Please try again.');
-      setVoiceMessages(p=>[...p,{role:'assistant',content:reply}].slice(-10));
-      if('speechSynthesis' in window){
-        window.speechSynthesis.cancel();
-        const utterance=new SpeechSynthesisUtterance(reply);
-        utterance.lang='en-US';
-        utterance.rate=0.96;
-        window.speechSynthesis.speak(utterance);
-      }
-    }catch(e){onMessage?.(e.message||'Voice chat is unavailable right now.');}
-    finally{setVoiceBusy(false);}
-  }
-
-  function startVoiceChat(){
-    const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-    if(!SpeechRecognition){onMessage?.('Voice input is not supported in this browser. Try Chrome or type your answer in speaking practice.');return;}
-    if(!session){onMessage?.('Sign in to talk with the AI.');return;}
-    if(!('speechSynthesis' in window)){onMessage?.('Spoken AI replies are not supported in this browser.');return;}
-    window.speechSynthesis.cancel();
-    const recognition=new SpeechRecognition();
-    recognition.lang='en-US';recognition.interimResults=false;recognition.continuous=false;
-    let spoken='';
-    recognition.onstart=()=>setVoiceListening(true);
-    recognition.onresult=e=>{spoken=Array.from(e.results).map(r=>r[0].transcript).join(' ').trim();};
-    recognition.onerror=()=>{setVoiceListening(false);onMessage?.('Microphone access failed. Allow microphone access for this website and try again.');};
-    recognition.onend=()=>{setVoiceListening(false);if(spoken) sendVoiceMessage(spoken);};
-    try{recognition.start();}catch(e){setVoiceListening(false);onMessage?.('Could not start the microphone. Please try again.');}
-  }
-
   async function publishPost(e){
     e.preventDefault();
     if(!session){onMessage?.('Sign in to join the community.');return;}
@@ -298,14 +241,14 @@ export default function FeatureHub({session, profile, progress, isAdmin, supabas
     {!compact && <div className="feature-heading"><div className="eyebrow dark-eyebrow">YOUR LEARNING TOOLKIT</div><h2>More ways to <em>grow.</em></h2><p>Practise a little every day. Your progress stays yours.</p></div>}
     {!compact && <div className="feature-tabs">{tabs.map(([id,label,Icon])=><button key={id} className={tab===id?'feature-tab active':'feature-tab'} onClick={()=>setTab(id)}><Icon size={16}/>{label}</button>)}</div>}
 
-    {tab==='speaking' && <div className="feature-panel"><div className="feature-panel-copy"><span className="feature-kicker"><Sparkles size={15}/> SPEAKING PRACTICE</span><h3>Find your words. Build your confidence.</h3><p>This practice partner gives you a fresh question, lets you record or type an answer, and helps you review it. Speech recognition depends on browser support.</p><div className="prompt-card"><small>YOUR QUESTION</small><strong>{prompts[prompt]}</strong><button onClick={()=>{setPrompt((prompt+1)%prompts.length);setTranscript('');setAnswer('')}}>New question <ChevronRight size={15}/></button></div></div><div className="practice-card"><label>Your answer</label><textarea value={answer||transcript} onChange={e=>{setAnswer(e.target.value);setTranscript('')}} placeholder="Speak or type your answer here..." rows="6"/><div className="practice-actions"><button className="btn btn-dark" onClick={startSpeech} disabled={recording}><Mic size={16}/>{recording?'Listening…':'Speak answer'}</button><button className="btn btn-lime" onClick={()=>setTranscript('')}>Clear</button></div><button className="btn btn-dark ai-feedback-button" onClick={getSpeakingFeedback} disabled={feedbackLoading||!(answer||transcript).trim()}><Sparkles size={16}/>{feedbackLoading?'Reviewing your answer…':'Get AI feedback'}</button>{feedback&&<div className="speaking-feedback"><strong><Sparkles size={16}/> Your speaking feedback</strong><div>{feedback}</div></div>}<p className="practice-tip">Review checklist: Did you answer the question? Give a reason? Add an example? Use linking phrases?</p></div></div>}
-
-    {tab==='speaking' && <div className="voice-chat-panel">
-      <div className="voice-chat-heading"><span className="feature-kicker"><Mic size={15}/> LIVE VOICE PRACTICE</span><h3>Have a conversation in English.</h3><p>Tap the microphone, say something, and SpeakUp's AI will answer aloud. Tap again for each turn.</p></div>
-      <div className="voice-chat-window">
-        <div className="voice-chat-messages">{voiceMessages.length?voiceMessages.map((m,i)=><div key={i} className={'voice-message '+m.role}><b>{m.role==='assistant'?'SpeakUp AI':'You'}</b><p>{m.content}</p></div>):<p className="voice-empty">Your conversation will appear here. Try saying: “Hi! Can we practise talking about hobbies?”</p>}</div>
-        <div className="voice-chat-controls"><button className="btn btn-dark" onClick={startVoiceChat} disabled={voiceListening||voiceBusy}><Mic size={16}/>{voiceListening?'Listening…':voiceBusy?'Thinking…':'Talk to SpeakUp'}</button><button className="btn btn-lime" onClick={()=>{window.speechSynthesis?.cancel();setVoiceMessages([])}}>New conversation</button></div>
-        <small className="voice-chat-note">Your browser will ask for microphone permission. Use headphones if audio echoes.</small>
+    {tab==='speaking' && <div className="speaking-studio">
+      <div className="feature-panel-copy"><span className="feature-kicker"><Mic size={15}/> SPEAKING STUDIO</span><h3>Build confidence, one answer at a time.</h3><p>Practise all three parts of the IELTS Speaking test with original questions, preparation guidance and a self-review checklist. No AI service or API key required.</p></div>
+      <div className="speaking-studio-controls">
+        <div className="ielts-mode-tabs">{['1','2','3'].map(part=><button key={part} className={speakingPart===part?'active':''} onClick={()=>{setSpeakingPart(part);setPrompt(0);setAnswer('');setTranscript('')}}>Part {part}</button>)}</div>
+        <div className="prompt-card"><small>{speakingPart==='1'?'SHORT QUESTIONS · 4–5 MINUTES':speakingPart==='2'?'LONG TURN · 1–2 MINUTES':'DISCUSSION · 4–5 MINUTES'}</small><strong>{speakingPrompts[speakingPart][prompt%speakingPrompts[speakingPart].length]}</strong><button onClick={()=>{setPrompt((prompt+1)%speakingPrompts[speakingPart].length);setAnswer('');setTranscript('')}}>Next question <ChevronRight size={15}/></button></div>
+        {speakingPart==='2' && <div className="reading-instructions"><strong>IELTS Part 2 tip</strong><span>Take up to 1 minute to prepare. Make brief notes about who, what, when, where and why.</span></div>}
+        <div className="practice-card"><label>Your practice answer</label><textarea value={answer||transcript} onChange={e=>{setAnswer(e.target.value);setTranscript('')}} placeholder="Type your answer or use the microphone if your browser supports speech recognition..." rows="6"/><div className="practice-actions"><button className="btn btn-dark" onClick={startSpeech} disabled={recording}><Mic size={16}/>{recording?'Listening…':'Dictate answer'}</button><button className="btn btn-lime" onClick={()=>{setAnswer('');setTranscript('')}}>Clear</button></div><p className="practice-tip">Self-review: Did you answer directly? Explain your ideas? Give a relevant example? Use varied vocabulary and clear linking phrases?</p></div>
+        <div className="speaking-review"><strong><BookOpen size={16}/> Example answer structure</strong><p><b>1. Answer:</b> Give your main idea clearly.</p><p><b>2. Explain:</b> Add a reason or detail.</p><p><b>3. Example:</b> Include a specific example.</p><p><b>4. Extend:</b> Add a result, contrast or personal reflection.</p><details><summary>Show a sample response</summary><p>{sampleAnswer}</p><small>Use this as a structure example, not something to memorise.</small></details></div>
       </div>
     </div>}
 

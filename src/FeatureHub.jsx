@@ -321,3 +321,6 @@ export default function FeatureHub({session, profile, progress, isAdmin, supabas
         {readingQuestions.map((q,i)=><div className="quiz-question" key={i}><strong>{i+1}. {q.q}</strong>{q.a.map((a,j)=><label key={j}><input type="radio" name={'r'+i} checked={readingAnswers[i]===j} onChange={()=>{setReadingAnswers(p=>({...p,[i]:j}));setReadingSubmitted(false)}}/>{a}</label>)}{readingSubmitted&&<p className={readingAnswers[i]===q.correct?'correct':'incorrect'}>{readingAnswers[i]===q.correct?'Correct. ':'Review: '}{q.why}</p>}</div>)}
         <div className="reading-actions"><button className="btn btn-dark" onClick={()=>setReadingSubmitted(true)}>Submit answers</button><button className="btn btn-lime" onClick={()=>{setReadingSet((readingSet+1)%readingLibrary.length);setReadingAnswers({});setReadingSubmitted(false)}}>Next passage <ChevronRight size={15}/></button></div>{readingSubmitted&&<strong className="quiz-score">Reading result: {readingScore} / {readingQuestions.length}</strong>}
       </div>}
+    </div>}
+  </section>;
+}
